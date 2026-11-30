@@ -1,0 +1,2719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비즈테크 퀴즈쇼 - QR 참석 객관식 퀴즈쇼</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+    <!-- 별도 서버 없이 스마트폰과 PC를 실시간 연결하는 MQTT WebSocket 클라이언트 -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: radial-gradient(circle at 50% 0%, #172a4a 0%, #091326 65%, #050b16 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        .font-serif-kr {
+            font-family: 'Noto Serif KR', serif;
+        }
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fff3b0 0%, #f5c542 45%, #d49b17 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gold-btn {
+            background: linear-gradient(180deg, #ffd86b 0%, #f0b429 55%, #c88a0c 100%);
+            color: #0f172a;
+            box-shadow: 0 4px 14px rgba(240, 180, 41, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            transition: all 0.18s ease;
+        }
+        .gold-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(240, 180, 41, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            filter: brightness(1.04);
+        }
+        .gold-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        .studio-panel {
+            background: linear-gradient(180deg, rgba(22, 41, 74, 0.92) 0%, rgba(12, 23, 44, 0.96) 100%);
+            border: 1px solid rgba(245, 197, 66, 0.25);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .crossword-grid {
+            display: grid;
+            grid-template-columns: repeat(11, minmax(0, 1fr));
+            gap: 3px;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 8px;
+            background: linear-gradient(145deg, #0d1b33, #071020);
+            border: 2px solid rgba(245, 197, 66, 0.45);
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(245, 197, 66, 0.08);
+        }
+        .cell-empty {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(51, 65, 85, 0.35);
+            border-radius: 6px;
+        }
+        .cell-active {
+            position: relative;
+            background: #f8fafc;
+            color: #0f172a;
+            border: 2px solid #94a3b8;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .cell-active:hover {
+            transform: scale(1.03);
+        }
+        .cell-theme {
+            background: #fef9c3 !important;
+            color: #854d0e !important;
+            border-color: #eab308 !important;
+        }
+        .cell-highlighted {
+            background: #fde68a !important;
+            border-color: #f59e0b !important;
+        }
+        .cell-focused {
+            background: #fcd34d !important;
+            border-color: #d97706 !important;
+            box-shadow: 0 0 0 2px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.75);
+            z-index: 10;
+        }
+        .cell-solved {
+            background: linear-gradient(145deg, #1e3a8a, #172554) !important;
+            color: #fef08a !important;
+            border-color: #f59e0b !important;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(245, 197, 66, 0.35);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="pb-12">
+    <!-- 상단 헤더 -->
+    <header class="border-b border-amber-400/25 bg-slate-950/75 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 좌측 로고 & 타이틀 -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 flex items-center justify-center shadow-lg font-serif-kr font-black text-slate-950 text-lg">
+                    비즈
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[11px] font-black rounded bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                            비즈테크 퀴즈쇼
+                        </span>
+                        <span class="text-xs text-slate-400 hidden sm:inline">첫소리 주제어: 비 · 즈 · 테 · 크</span>
+                    </div>
+                    <h1 class="font-serif-kr text-xl sm:text-2xl font-black gold-gradient-text tracking-tight">
+                        우리말 겨루기 · 달인전 <span id="round-title"></span>
+                    </h1>
+                    <div class="flex gap-1.5 mt-1">
+                        <a id="round-btn-1" href="?set=1&fresh=1" class="px-2.5 py-0.5 rounded-lg text-xs font-black border">1라운드</a>
+                        <a id="round-btn-2" href="?set=2&fresh=1" class="px-2.5 py-0.5 rounded-lg text-xs font-black border">2라운드</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 우측 상태 & 오디오/QR 버튼 -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <div style="display:none" class="bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-center">
+                    <div class="text-[10px] text-slate-400">정답 공개</div>
+                    <div id="progress-display" class="text-sm font-black text-sky-300">0 / 20</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-center">
+                    <div class="text-[10px] text-slate-400">최종 제출</div>
+                    <div id="submitted-header-display" class="text-sm font-black text-emerald-300">0명</div>
+                </div>
+
+                <!-- 성우 배지 -->
+                <div style="display:none" class="hidden md:flex px-2.5 py-1.5 rounded-lg bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 text-xs font-bold items-center gap-1 select-none">
+                    <span>🎙️</span>
+                    <span>중저음 베테랑 성우</span>
+                </div>
+
+                <!-- 낭독 토글 -->
+                <button style="display:none" id="tts-btn" type="button" onclick="toggleTTS()" class="px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 text-xs font-bold transition flex items-center gap-1">
+                    <span>🔊</span>
+                    <span id="tts-label">낭독 ON</span>
+                </button>
+
+                <!-- 브금 토글 -->
+                <button style="display:none" id="bgm-btn" type="button" onclick="toggleBGM()" class="px-2.5 py-1.5 rounded-lg bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-300 border border-emerald-400/40 text-xs font-bold transition flex items-center gap-1">
+                    <span>🎵</span>
+                    <span id="bgm-label">브금 ON</span>
+                </button>
+
+                <!-- QR 참석 모달 열기 -->
+                <button type="button" onclick="openQrModal()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black shadow-md transition flex items-center gap-1.5">
+                    <span>📱</span>
+                    <span>QR 참석 연결</span>
+                    <span id="qr-connected-count" class="px-1.5 py-0.5 rounded-full bg-slate-950 text-amber-300 text-[10px] font-black">0명</span>
+                </button>
+
+                <!-- 효과음 토글 -->
+                <button style="display:none" type="button" onclick="toggleSound()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="효과음 켜기/끄기">
+                    <span id="sound-icon-on" class="text-sm">🔔</span>
+                    <span id="sound-icon-off" class="text-sm hidden">🔕</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 본문 -->
+    <main class="max-w-6xl mx-auto px-4 pt-5">
+        <!-- 안내 배너 -->
+        <div class="studio-panel rounded-2xl p-3.5 sm:p-4 mb-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border border-rose-400/35">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="px-3.5 py-1.5 rounded-xl text-sm font-black bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-md">
+                    🏆 개인전
+                </span>
+                <span id="attendance-count-banner" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-black">
+                    🟢 QR 참석 확인: 0명
+                </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 md:text-right">
+                개인 QR로 참석 확인하면 각자 스마트폰에 <b>십자말풀이(객관식·주관식)가 개별로 열려</b> 선택·제출하고 합산 점수가 자동 집계됩니다.
+            </p>
+        </div>
+
+        <!-- 사회자 콘솔: QR 참석 & 누적 합산 점수판 -->
+        <div class="studio-panel rounded-2xl p-3.5 sm:p-4 mb-5 border-2 border-amber-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white font-black text-xs">사회자 콘솔 · 개별 풀이 & 합산 점수</span>
+                    <span id="narrator-indicator" class="hidden px-2.5 py-0.5 rounded-lg bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 text-xs font-bold animate-pulse">
+                        🎙️ 성우 나레이션 진행 중
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button style="display:none" type="button" onclick="openMobileParticipantInPage()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 text-xs font-black transition">
+                        📱 내 화면에서 개별 풀이 체험
+                    </button>
+                    <button type="button" onclick="openQrModal()" class="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 text-xs font-black transition">
+                        📱 QR 참석 코드
+                    </button>
+                    <button type="button" onclick="openStatsModal()" class="px-2.5 py-1 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 border border-indigo-400/40 text-xs font-black transition">
+                        🏆 합산 순위표
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1~25번 참가자 점수판 그리드 -->
+            <div id="team-scoreboard" class="grid grid-cols-3 sm:grid-cols-7 gap-1.5 sm:gap-2"></div>
+        </div>
+
+        <!-- 좌우 레이아웃: 퍼즐판(좌) + 문제/객관식 통계(우) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- 좌측: 9x9 십자말풀이 퍼즐판 -->
+            <div class="lg:col-span-6 studio-panel rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                        <span class="inline-block w-3 h-3 rounded bg-amber-200 border border-amber-500"></span>
+                        <span>주제어(비·즈·테·크)</span>
+                        <span class="inline-block w-3 h-3 rounded bg-blue-900 border border-amber-400 ml-2"></span>
+                        <span>정답 공개</span>
+                    </div>
+                    <button style="display:none" type="button" onclick="toggleDirectionOnCurrentCell()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 font-bold transition">
+                        ⇄ 가로/세로 전환
+                    </button>
+                </div>
+
+                <!-- 9x9 그리드 -->
+                <div id="puzzle-grid" class="crossword-grid"></div>
+
+                <!-- 하단 보조 컨트롤 -->
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/80 text-xs">
+                    <span class="text-slate-400">💡 칸을 누르면 해당 문제의 정답·통계를 볼 수 있어요</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="requestRevealAll()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition">
+                            전체 정답 공개
+                        </button>
+                        <button type="button" onclick="requestResetPuzzle()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-bold transition">
+                            ↻ 처음부터 다시
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 우측: 선택된 문제 카드 & 객관식 통계 & 열쇠 목록 -->
+            <div class="lg:col-span-6 flex flex-col gap-5">
+                <div id="active-clue-card" class="studio-panel rounded-2xl p-5 border-2 border-amber-400/40 relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <span id="clue-badge" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">세로 1번</span>
+                            <span id="clue-length" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs">5글자</span>
+                            <span id="clue-tag" class="px-2 py-1 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 font-bold text-xs">첫소리 '비'</span>
+                        </div>
+                        <button style="display:none" type="button" onclick="speakCurrentClue()" class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 text-xs font-black transition flex items-center gap-1">
+                            <span>🎙️</span>
+                            <span>성우 나레이션 다시 듣기</span>
+                        </button>
+                    </div>
+
+                    <!-- 실시간 자막 표시줄 -->
+                    <div id="subtitle-status-bar" class="hidden items-center gap-1.5 mb-2 text-[11px] font-black text-amber-300">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                        <span>성우 나레이션 실시간 자막 송출 중...</span>
+                    </div>
+
+                    <!-- 문제 뜻풀이(실시간 자막 영역) -->
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 mb-4 min-h-[84px] flex items-center">
+                        <p class="text-base sm:text-lg font-bold text-white leading-relaxed">
+                            <span id="clue-question"></span><span id="clue-typing-cursor" class="hidden inline-block w-0.5 h-5 bg-amber-400 ml-1 align-middle animate-pulse"></span>
+                        </p>
+                    </div>
+
+                    <!-- 초성 안내 배너 -->
+                    <div class="mb-4 p-3 rounded-xl bg-indigo-950/60 border border-indigo-500/35 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-col gap-0.5">
+                            <span style="display:none" id="hint-text" class="text-sm font-black text-amber-300 tracking-widest">초성 안내: □ □ □</span>
+                            <span class="text-[11px] text-indigo-200 font-bold">객관식·주관식 · 정답마다 +100점</span>
+                        </div>
+                        <span id="word-stat-badge" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-400/40 text-[11px] font-black">
+                            응답 0명
+                        </span>
+                    </div>
+
+                    <!-- 개별 풀이 마감 & 문항별 통계 컨트롤 -->
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/85 border border-rose-400/35">
+                            <div class="flex items-center gap-2">
+                                <span id="mc-status-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 text-xs font-black">
+                                    🟢 개별 풀이 진행 중
+                                </span>
+                                <span id="mc-response-counter" class="text-xs sm:text-sm font-black text-amber-300">
+                                    제출: 0명
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button id="mc-lock-btn" type="button" onclick="toggleIndividualQuizLock()" class="gold-btn px-3 py-1.5 rounded-lg text-xs font-black">
+                                    🔒 풀이 마감 & 전체 정답 공개
+                                </button>
+                                <button id="mc-reveal-btn" type="button" onclick="revealCurrentWordStats()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition">
+                                    📊 현재 문제 정답·통계
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 5지선다 보기 및 통계 바 -->
+                        <div id="mc-choices-container" class="space-y-2"></div>
+
+                        <!-- 테스트 및 이동 버튼 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <button style="display:none" type="button" onclick="simulate21McResponses()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs font-bold transition">
+                                🧪 가상 개별제출 (테스트)
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="openStatsModal()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition">
+                                    🏆 합산 순위표
+                                </button>
+                                <button type="button" onclick="moveToNextWord()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-xs font-bold transition">
+                                    다음 문제 →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 피드백 메시지 -->
+                    <div id="feedback-box" class="hidden mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold"></div>
+                </div>
+
+                <!-- 가로/세로 열쇠 목록 숨기기/펼치기 바 -->
+                <div style="display:none" class="studio-panel rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm font-bold text-slate-300">
+                        📋 전체 문제 목록 (가로 <span id="across-count" class="text-amber-300 font-black">0/8</span> · 세로 <span id="down-count" class="text-sky-300 font-black">0/12</span>)
+                    </div>
+                    <button type="button" onclick="toggleClueListVisibility()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 text-xs font-black transition flex items-center gap-1.5">
+                        <span id="toggle-clue-list-icon">👁️</span>
+                        <span id="toggle-clue-list-text">가로·세로 열쇠 펼치기</span>
+                    </button>
+                </div>
+
+                <!-- 가로/세로 열쇠 전체 목록 (기본 숨김) -->
+                <div id="clue-lists-wrapper" style="display:none" class="hidden grid-cols-1 sm:grid-cols-2 gap-4 animate-pop">
+                    <div class="studio-panel rounded-2xl p-4">
+                        <div class="mb-2.5 pb-2 border-b border-slate-800">
+                            <h2 class="font-bold text-sm text-amber-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span> 가로 열쇠
+                            </h2>
+                        </div>
+                        <ul id="across-list" class="space-y-2 max-h-64 overflow-y-auto pr-1 text-xs sm:text-sm custom-scroll"></ul>
+                    </div>
+                    <div class="studio-panel rounded-2xl p-4">
+                        <div class="mb-2.5 pb-2 border-b border-slate-800">
+                            <h2 class="font-bold text-sm text-sky-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-sky-400"></span> 세로 열쇠
+                            </h2>
+                        </div>
+                        <ul id="down-list" class="space-y-2 max-h-64 overflow-y-auto pr-1 text-xs sm:text-sm custom-scroll"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 확인 모달 -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="studio-panel rounded-2xl max-w-sm w-full p-6 border border-amber-400/40 text-center animate-pop">
+            <h3 id="confirm-title" class="text-lg font-black text-amber-300 mb-2">확인</h3>
+            <p id="confirm-desc" class="text-sm text-slate-300 mb-6">진행하시겠습니까?</p>
+            <div class="flex items-center justify-center gap-3">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition">취소</button>
+                <button id="confirm-ok-btn" type="button" class="gold-btn px-5 py-2 rounded-xl text-sm font-black">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 완주 축하 결과 모달 -->
+    <div id="victory-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-[#1a345c] to-[#0d1b30] border-2 border-amber-400 rounded-3xl max-w-5xl w-full p-6 sm:p-8 text-center shadow-[0_0_50px_rgba(245,197,66,0.35)] animate-pop">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-black tracking-wider mb-3">
+                비즈테크 퀴즈쇼 · 최종 합산 결과
+            </div>
+            <h2 class="font-serif-kr text-2xl sm:text-3xl font-black gold-gradient-text mb-2">
+                달인전 최종 우승 발표!
+            </h2>
+            <p class="text-slate-200 text-sm mb-5">
+                '비즈테크' 특집 십자말풀이 합산 점수 집계 결과입니다.
+            </p>
+
+            <div class="grid grid-cols-3 gap-3 bg-slate-950/70 p-4 rounded-2xl border border-amber-400/30 mb-5">
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">참여 인원</div>
+                    <div id="victory-participants" class="text-lg font-black text-white">0명</div>
+                </div>
+                <div class="border-x border-slate-800">
+                    <div class="text-xs text-slate-400 mb-1">최종 우승</div>
+                    <div id="victory-winner" class="text-base sm:text-lg font-black text-amber-400 truncate">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">최고 합산점수</div>
+                    <div id="victory-top-score" class="text-lg font-black text-sky-300">0점</div>
+                </div>
+            </div>
+
+            <div id="victory-team-summary" class="mb-6 grid grid-cols-4 sm:grid-cols-7 gap-2 text-xs p-1" style="max-height:none;overflow:visible"></div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+                <button type="button" onclick="closeVictoryModal()" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+                    퍼즐판 보기
+                </button>
+                <button type="button" onclick="closeVictoryModal(); openStatsModal();" class="gold-btn px-6 py-3 rounded-xl font-black text-sm">
+                    🏆 전체 순위표 보기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 누적 합산 점수 & 통계 순위표 모달 -->
+    <div id="stats-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="studio-panel rounded-3xl max-w-3xl w-full p-6 border-2 border-amber-400/50 animate-pop max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 text-[11px] font-black">합산 통계</span>
+                    <h3 class="text-xl font-black gold-gradient-text mt-1">🏆 실시간 누적 점수 및 순위표</h3>
+                </div>
+                <button type="button" onclick="closeStatsModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕ 닫기</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 mb-4 text-center">
+                <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-xs text-slate-400">QR 참석 / 최종 제출</div>
+                    <div id="stats-attend-submit" class="text-base sm:text-lg font-black text-sky-300 mt-0.5">0 / 0명</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-xs text-slate-400">제출자 평균 점수</div>
+                    <div id="stats-avg-score" class="text-base sm:text-lg font-black text-emerald-300 mt-0.5">0점</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-xs text-slate-400">현재 1위 최고점</div>
+                    <div id="stats-top-score" class="text-base sm:text-lg font-black text-amber-400 mt-0.5">0점</div>
+                </div>
+            </div>
+
+            <div class="overflow-y-auto custom-scroll flex-1 pr-1">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead class="sticky top-0 bg-slate-900 text-slate-300 border-b border-slate-700">
+                        <tr>
+                            <th class="py-2 px-3">순위</th>
+                            <th class="py-2 px-3">참가자</th>
+                            <th class="py-2 px-3 text-center">상태</th>
+                            <th class="py-2 px-3 text-center">정답 수</th>
+                            <th class="py-2 px-3 text-right">합산 점수</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stats-ranking-tbody" class="divide-y divide-slate-800/80"></tbody>
+                </table>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs text-slate-400">정답 1문제당 +100점 자동 합산 (최대 2,000점)</span>
+                <div class="flex gap-2">
+                    <button type="button" onclick="copyStatsSummary()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 text-xs font-black transition">
+                        📋 순위표 복사
+                    </button>
+                    <button type="button" onclick="closeStatsModal()" class="gold-btn px-5 py-2 rounded-xl text-xs font-black">
+                        확인
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR 코드 모바일 참석 연결 모달 -->
+    <div id="qr-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="studio-panel rounded-3xl max-w-2xl w-full p-6 sm:p-7 border-2 border-amber-400/50 animate-pop relative max-h-[92vh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-5">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">실시간 QR 참석</span>
+                    <h3 class="text-lg sm:text-xl font-black text-white">📱 스마트폰 QR 참석 & 개별 풀이 연결</h3>
+                </div>
+                <button type="button" onclick="closeQrModal()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕ 닫기</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div class="md:col-span-5 flex flex-col items-center justify-center bg-white p-4 rounded-2xl shadow-xl">
+                    <div id="qr-loading-badge" class="text-[11px] font-bold text-slate-600 mb-1 hidden">🔄 QR 주소 생성 중...</div>
+                    <img id="qr-code-img" src="" alt="참가자 접속 QR 코드" class="w-48 h-48 object-contain rounded-lg" />
+                    <span class="mt-2 px-3 py-1 rounded-full bg-slate-900 text-amber-300 font-black text-xs">
+                        달인 개인전 · 1~25번 순번 배정
+                    </span>
+                    <span class="mt-1 text-[11px] font-black text-slate-600">방 코드 <span id="qr-room-code-display" class="text-indigo-700">#0000</span></span>
+                </div>
+
+                <div class="md:col-span-7 space-y-3 text-left">
+                    <div class="p-3.5 rounded-xl bg-slate-900/90 border border-amber-400/30">
+                        <div class="flex items-center justify-between mb-1.5 flex-wrap gap-1">
+                            <span class="text-xs font-black text-amber-300">💡 스마트폰 QR 참석 & 개별 풀이 안내</span>
+                            <span id="mqtt-status-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black">연결 준비 중</span>
+                        </div>
+                        <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                            <li>1. 스마트폰으로 <b>왼쪽 QR 코드를 스캔</b>하면 전용 참석 화면이 열립니다.</li>
+                            <li>2. 이름(선택)을 적고 <b>[✅ 참석 확인하기]</b>를 누르면 <b>1~25번 번호</b>가 배정되고 <b>20개 문제 십자말풀이 창이 개별로 열립니다.</b></li>
+                            <li>3. 문제를 모두 선택 후 <b>최종 제출</b>하면 정답마다 <b>+100점씩 자동 합산</b>됩니다!</li>
+                        </ul>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+                        <div class="text-[11px] font-bold text-slate-400">실시간 참석 현황</div>
+                        <div id="qr-slot-status" class="text-xs font-bold text-emerald-300 leading-relaxed">
+                            아직 QR 참석 확인한 참가자가 없습니다. (0명)
+                        </div>
+                        <div class="text-[10px] text-slate-500 truncate">
+                            접속 주소: <span id="qr-url-status-text" class="text-slate-300">준비 중...</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button style="display:none" type="button" onclick="closeQrModal(); openMobileParticipantInPage();" class="col-span-2 gold-btn py-2.5 px-3 rounded-xl text-xs font-black">
+                            📱 내 화면에서 모바일 개별 풀이 테스트하기
+                        </button>
+                        <button type="button" onclick="copyParticipantLink()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 text-xs font-bold transition">
+                            🔗 참석 링크 복사
+                        </button>
+                        <button style="display:none" type="button" onclick="downloadMobileParticipantFile()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/35 text-xs font-bold transition">
+                            ⬇️ 모바일 파일 저장
+                        </button>
+                        <button type="button" onclick="resetOnlineSlots()" class="col-span-2 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-rose-300 border border-rose-400/30 text-xs font-bold transition">
+                            ↻ QR 참석 명단 초기화
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 스마트폰/테스트 전용: 개인 QR 참석 확인 & 개별 11문제 풀이 전체화면 UI -->
+    <div id="mobile-participant-screen" class="fixed inset-0 bg-gradient-to-b from-[#0b1930] via-[#091326] to-[#040811] z-[100] hidden flex-col justify-between p-4 sm:p-5 select-none overflow-y-auto">
+        <!-- 상단 바 -->
+        <div class="flex items-center justify-between border-b border-amber-400/25 pb-3 max-w-lg w-full mx-auto">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm">비즈</div>
+                <div>
+                    <div class="text-[10px] text-amber-300 font-bold">비즈테크 퀴즈쇼 · QR 개인 참석</div>
+                    <div class="text-xs text-slate-300 font-bold">개인전</div>
+                </div>
+            </div>
+            <button type="button" onclick="exitMobileParticipantView()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+                ← 사회자 화면
+            </button>
+        </div>
+
+        <!-- 중앙 콘텐츠 -->
+        <div class="text-center my-auto py-4 max-w-lg w-full mx-auto">
+            <div id="mobile-attendance-badge" class="inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black mb-2">
+                QR 참석 확인 대기 중
+            </div>
+            <div class="flex items-center justify-center gap-3 mb-2 flex-wrap">
+                <div id="mobile-my-number" class="text-2xl sm:text-4xl font-black gold-gradient-text tracking-tight">
+                    1번 참가자
+                </div>
+                <span id="mobile-my-score-badge" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs sm:text-sm font-black">
+                    누적 0점
+                </span>
+            </div>
+            <p id="mobile-status-message" class="text-xs sm:text-sm font-bold text-slate-200 px-2">
+                아래 버튼을 눌러 QR 참석 확인을 완료해 주세요!
+            </p>
+
+            <!-- 1단계: QR 참석 확인 -->
+            <div id="mobile-checkin-area" class="mt-5 p-5 rounded-2xl bg-slate-900/90 border-2 border-amber-400/40 space-y-3">
+                <div class="text-xs font-bold text-slate-300">참가자 이름 (선택 입력 · 미입력 시 번호로 표시)</div>
+                <input
+                    id="mobile-name-input"
+                    type="text"
+                    maxlength="10"
+                    placeholder="예: 홍길동"
+                    class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-white text-center font-black text-base"
+                />
+                <div id="mobile-checkin-warn" class="hidden text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl p-2"></div>
+                <button id="mobile-checkin-btn" type="button" onclick="confirmMobileAttendance()" class="w-full gold-btn py-3.5 rounded-xl font-black text-base shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">
+                    ✅ QR 참석 확인하고 시작하기
+                </button>
+            </div>
+
+            <!-- 2단계: 참가자 개별 20문제 풀이 창 -->
+            <div id="mobile-mc-area" class="hidden mt-4 text-left space-y-3">
+                <!-- 모바일 11x11 십자말풀이 퍼즐판 -->
+                <div class="p-3 rounded-2xl bg-slate-900/90 border border-amber-400/35">
+                    <div class="flex items-center justify-between text-xs font-bold mb-2">
+                        <span class="text-amber-300">🧩 11×11 십자말풀이 (칸 터치로 이동)</span>
+                        <span id="mobile-progress-text" class="text-emerald-300 font-black">선택: 0 / 20</span>
+                    </div>
+                    <div id="mobile-crossword-grid" style="grid-template-columns: repeat(11, minmax(0, 1fr));" class="grid gap-0.5 aspect-square w-full max-w-[350px] mx-auto p-1.5 bg-slate-950 rounded-xl border border-amber-400/30"></div>
+                    <div id="mobile-q-nav" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 mt-2.5"></div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-900/95 border-2 border-amber-400/40 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="mobile-q-badge" class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">1번 문제</span>
+                        <span id="mobile-q-tag" class="text-[11px] font-bold text-indigo-300">첫소리 '비'</span>
+                    </div>
+                    <div id="mobile-mc-question-box" class="text-sm sm:text-base font-bold text-white leading-relaxed"></div>
+                    <div id="mobile-mc-options" class="space-y-2 pt-1"></div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <button id="mobile-prev-btn" type="button" onclick="stepMobileQuestion(-1)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-black transition disabled:opacity-40">
+                        ← 이전 문제
+                    </button>
+                    <button id="mobile-next-btn" type="button" onclick="stepMobileQuestion(1)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 text-xs font-black transition disabled:opacity-40">
+                        다음 문제 →
+                    </button>
+                </div>
+
+                <button id="mobile-final-submit-btn" type="button" onclick="submitMobileIndividualAll()" class="w-full gold-btn py-3.5 rounded-xl font-black text-sm sm:text-base shadow-lg">
+                    🏁 최종 답안 제출하기
+                </button>
+
+                <div id="mobile-result-card" class="hidden p-4 rounded-2xl bg-emerald-950/60 border-2 border-emerald-400/60 text-center space-y-1">
+                    <div class="text-xs font-black text-emerald-300">🎉 최종 답안 제출 및 자동 채점 완료!</div>
+                    <div id="mobile-result-score" class="text-2xl font-black text-amber-300">0점 (0 / 20 정답)</div>
+                    <div class="text-xs text-slate-300">위 1~20번 번호를 눌러 문제별 정답 여부를 확인하실 수 있습니다.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 하단: 참가 번호 선택 -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-center max-w-lg w-full mx-auto">
+            <div class="text-[11px] text-slate-400 mb-2">내 참가 번호 (테스트 시 다른 번호로 변경해 여러 명 제출 가능)</div>
+            <div id="mobile-slot-selector" class="flex flex-wrap justify-center gap-1.5"></div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 비즈테크 퀴즈쇼 (QR 참석 · 개별 20문제 객관식 풀이 & 자동 합산 점수)
+         */
+        const GRID_SIZE = 11;
+        const CHALLENGER_COUNT = 25;
+        const CIRCLED_NUMS = ['①', '②', '③', '④', '⑤'];
+        const CHOSUNG_LIST = [
+            'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ',
+            'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+        ];
+
+        // 주제어 '비즈테크' (기본 오픈)
+        const THEME_SEED_WORD = { row: 0, col: 1, direction: "across", answer: "비즈테크" };
+
+        // 교차 글자 100% 동일화 · 끼워맞추기 불가 5지선다 20문제 (11×11 완벽 교차)
+        // 라운드별 문제 세트: 주소에 ?set=1 (1라운드) / ?set=2 (2라운드)
+        const PUZZLE_SET = new URLSearchParams(window.location.search).get('set') === '2' ? '2' : '1';
+        const PUZZLE_SETS = {
+            '1': [{"id": "H-D1", "number": 1, "direction": "down", "row": 0, "col": 1, "answer": "비밀번호", "tag": "교차 1칸", "clue": "로그인할 때 아이디와 함께 입력하는, 절대 남에게 알려주면 안 되는 문자·숫자 조합.", "choices": ["비밀코드", "비상번호", "비밀번호", "비밀문서", "비번변경"], "type": "mc"}, {"id": "H-D2", "number": 2, "direction": "down", "row": 0, "col": 4, "answer": "크리스마스", "tag": "주관식 · 5글자", "clue": "워크샵 3주 뒤인 12월 25일! 산타클로스가 선물을 주러 오는 날.", "choices": ["크리스마스"], "type": "text"}, {"id": "H-D3", "number": 3, "direction": "down", "row": 0, "col": 10, "answer": "피자", "tag": "주관식 · 2글자", "clue": "이탈리아 나폴리에서 유래한, 둥근 도우 위에 토마토소스와 치즈를 올려 구운 음식.", "choices": ["피자"], "type": "text"}, {"id": "H-A4", "number": 4, "direction": "across", "row": 1, "col": 8, "answer": "개발자", "tag": "주관식 · 3글자", "clue": "요구사항을 분석해 코드를 짜고 프로그램을 만드는 사람. 우리 팀 대부분의 직업!", "choices": ["개발자"], "type": "text"}, {"id": "H-D5", "number": 5, "direction": "down", "row": 1, "col": 9, "answer": "발본색원", "tag": "교차 2칸", "clue": "폐단의 근본 원인을 뿌리째 완전히 없애 버림을 이르는 사자성어.", "choices": ["발본색원", "발근색원", "발원색본", "발폐색원", "발분색원"], "type": "mc"}, {"id": "H-D6", "number": 6, "direction": "down", "row": 2, "col": 6, "answer": "보물찾기", "tag": "교차 2칸", "clue": "레크리에이션 단골! 곳곳에 숨겨 둔 쪽지를 찾아 상품과 바꾸는 놀이.", "choices": ["숨바꼭질", "술래잡기", "보물상자", "쪽지찾기", "보물찾기"], "type": "mc"}, {"id": "H-A7", "number": 7, "direction": "across", "row": 3, "col": 4, "answer": "마중물", "tag": "교차 2칸", "clue": "펌프로 지하수를 끌어 올리기 위해 위에서 먼저 한 바가지 붓는 물. 일을 시작하게 하는 계기를 비유하기도 함.", "choices": ["마중물", "마실물", "마름물", "마루물", "마당물"], "type": "mc"}, {"id": "H-A8", "number": 8, "direction": "across", "row": 4, "col": 2, "answer": "테니스", "tag": "교차 2칸", "clue": "라켓으로 공을 네트 너머로 주고받는 구기 종목. 윔블던 대회로 유명함.", "choices": ["스쿼시", "배드민", "테니스", "테크닉", "골프공"], "type": "mc"}, {"id": "H-D8", "number": 8, "direction": "down", "row": 4, "col": 2, "answer": "테트리스", "tag": "교차 2칸", "clue": "위에서 떨어지는 블록을 맞춰 가로줄을 지우는, 1984년 소련에서 만들어진 퍼즐 게임.", "choices": ["테트라팩", "테라리움", "팩맨게임", "뿌요뿌요", "테트리스"], "type": "mc"}, {"id": "H-A9", "number": 9, "direction": "across", "row": 4, "col": 8, "answer": "사원증", "tag": "교차 2칸", "clue": "회사 출입문을 통과할 때 찍는, 사진과 이름이 들어간 신분 카드.", "choices": ["사원증", "출입증", "명찰증", "신분증", "회원증"], "type": "mc"}, {"id": "H-D9", "number": 9, "direction": "down", "row": 4, "col": 8, "answer": "사랑", "tag": "교차 2칸", "clue": "'○○은 아무나 하나' 등 수많은 노래 제목에 들어가는, 아끼고 위하는 마음.", "choices": ["우정", "정성", "행복", "미움", "사랑"], "type": "mc"}, {"id": "H-A10", "number": 10, "direction": "across", "row": 5, "col": 5, "answer": "장기자랑", "tag": "교차 3칸", "clue": "회식이나 워크샵에서 노래·춤 등 각자의 재주를 뽐내는 시간.", "choices": ["장기두기", "장기자랑", "재롱잔치", "노래자랑", "재주넘기"], "type": "mc"}, {"id": "H-D11", "number": 11, "direction": "down", "row": 5, "col": 7, "answer": "자재명세서", "tag": "교차 3칸", "clue": "제품을 만드는 데 필요한 부품과 수량을 계층 구조로 정리한 목록. 영어 약자로 BOM.", "choices": ["자재명세서", "부품명세서", "자재소요량", "공정명세서", "작업지시서"], "type": "mc"}, {"id": "H-A12", "number": 12, "direction": "across", "row": 6, "col": 0, "answer": "연날리기", "tag": "교차 2칸", "clue": "정월 대보름 무렵 하늘 높이 띄워 액운을 날려 보내던 전통 놀이.", "choices": ["연날리기", "팽이치기", "제기차기", "쥐불놀이", "윷던지기"], "type": "mc"}, {"id": "H-D12", "number": 12, "direction": "down", "row": 6, "col": 0, "answer": "연말정산", "tag": "교차 2칸", "clue": "1년 동안 낸 근로소득세를 다시 계산해 더 낸 만큼 돌려받는 절차. 일명 '13월의 월급'.", "choices": ["종합소득", "세금환급", "원천징수", "연말정산", "연말결산"], "type": "mc"}, {"id": "H-D13", "number": 13, "direction": "down", "row": 7, "col": 5, "answer": "마이동풍", "tag": "교차 2칸", "clue": "말의 귀에 동풍이 스쳐도 모른다는 뜻으로, 남의 말을 귀담아듣지 않고 흘려버림을 이르는 사자성어.", "choices": ["마이서풍", "마이춘풍", "우이동풍", "마이동풍", "마이동설"], "type": "mc"}, {"id": "H-A14", "number": 14, "direction": "across", "row": 7, "col": 7, "answer": "명함", "tag": "주관식 · 2글자", "clue": "처음 만난 사람에게 이름·회사·연락처를 알리려고 건네는 작은 종이.", "choices": ["명함"], "type": "text"}, {"id": "H-A15", "number": 15, "direction": "across", "row": 8, "col": 0, "answer": "정답", "tag": "교차 1칸", "clue": "퀴즈에서 맞는 답. 여기까지 맞혔다면 이 칸도 분명 ○○!", "choices": ["오답", "정답", "해답", "명답", "모범"], "type": "mc"}, {"id": "H-A16", "number": 16, "direction": "across", "row": 8, "col": 3, "answer": "윷놀이", "tag": "주관식 · 3글자", "clue": "도·개·걸·윷·모! 설날에 온 가족이 둘러앉아 즐기는 전통 놀이.", "choices": ["윷놀이"], "type": "text"}, {"id": "H-A17", "number": 17, "direction": "across", "row": 9, "col": 5, "answer": "동문서답", "tag": "교차 2칸", "clue": "묻는 말에 전혀 엉뚱한 대답을 함을 이르는 사자성어.", "choices": ["동문동답", "서문동답", "동문남답", "동언서답", "동문서답"], "type": "mc"}],
+            '2': [{"id": "H-D1", "number": 1, "direction": "down", "row": 0, "col": 1, "answer": "비트코인", "clue": "2009년 '사토시 나카모토'라는 가명의 인물이 공개한, 블록체인 기반 최초의 암호화폐.", "type": "mc", "choices": ["비트체인", "비트마인", "비트레인", "비트라인", "비트코인"], "tag": "객관식 · 4글자"}, {"id": "H-D2", "number": 2, "direction": "down", "row": 0, "col": 4, "answer": "크롤링", "clue": "검색엔진 봇이 웹 페이지를 자동으로 돌아다니며 정보를 긁어 모으는 일. '기어 다니다'라는 영어에서 온 말.", "type": "text", "choices": ["크롤링"], "tag": "주관식 · 3글자"}, {"id": "H-D3", "number": 3, "direction": "down", "row": 0, "col": 8, "answer": "노심초사", "clue": "마음을 몹시 쓰며 애를 태움을 이르는 사자성어.", "type": "mc", "choices": ["고심초사", "노심고사", "노심초사", "노심조사", "우심초사"], "tag": "객관식 · 4글자"}, {"id": "H-A4", "number": 4, "direction": "across", "row": 1, "col": 4, "answer": "롤백", "clue": "배포 후 장애가 나면 이전 버전으로 되돌리는 것. DB 트랜잭션을 취소할 때도 쓰는 말.", "type": "text", "choices": ["롤백"], "tag": "주관식 · 2글자"}, {"id": "H-A5", "number": 5, "direction": "across", "row": 1, "col": 7, "answer": "작심삼일", "clue": "단단히 먹은 마음이 사흘을 가지 못함. 새해 결심의 숙명?", "type": "mc", "choices": ["결심삼일", "작심사흘", "작심삼일", "작심삼년", "각심삼일"], "tag": "객관식 · 4글자"}, {"id": "H-A6", "number": 6, "direction": "across", "row": 3, "col": 1, "answer": "인덱스", "clue": "DB 조회 속도를 높이려고 특정 컬럼에 만들어 두는 '색인'을 영어로.", "type": "text", "choices": ["인덱스"], "tag": "주관식 · 3글자"}, {"id": "H-D7", "number": 7, "direction": "down", "row": 3, "col": 3, "answer": "스프린트", "clue": "애자일 개발에서 보통 1~4주 단위로 끊어 반복하는 개발 주기.", "type": "mc", "choices": ["스프리트", "스프로트", "스프라트", "스프레트", "스프린트"], "tag": "객관식 · 4글자"}, {"id": "H-A8", "number": 8, "direction": "across", "row": 3, "col": 6, "answer": "비몽사몽", "clue": "꿈인지 생시인지 어렴풋한 상태. 워크샵 다음 날 아침의 우리?", "type": "mc", "choices": ["비몽사몽", "비몽사경", "비명사몽", "비몽사상", "비망사몽"], "tag": "객관식 · 4글자"}, {"id": "H-D8", "number": 8, "direction": "down", "row": 3, "col": 6, "answer": "비스마르크", "clue": "19세기 프로이센의 총리로 '철과 피'로 독일 통일을 이끈 철혈 재상.", "type": "mc", "choices": ["비스마이크", "비스마티크", "비스마로크", "비스마르크", "비스마루크"], "tag": "객관식 · 5글자"}, {"id": "H-A9", "number": 9, "direction": "across", "row": 4, "col": 3, "answer": "프로미스", "clue": "자바스크립트에서 비동기 작업의 '미래의 결과값'을 나타내는 객체. then()으로 이어 붙인다.", "type": "mc", "choices": ["프로세스", "프로미스", "프로믹스", "프리미스", "프로토스"], "tag": "객관식 · 4글자"}, {"id": "H-A10", "number": 10, "direction": "across", "row": 5, "col": 6, "answer": "마이동풍", "clue": "말의 귀에 동풍이 스쳐도 모른다는 뜻으로, 남의 말을 귀담아듣지 않고 흘려버림을 이르는 사자성어.", "type": "mc", "choices": ["마이동풍", "마이서풍", "마이춘풍", "마이동설", "마이북풍"], "tag": "객관식 · 4글자"}, {"id": "H-A11", "number": 11, "direction": "across", "row": 6, "col": 0, "answer": "디지털트윈", "clue": "현실의 공장·설비를 가상 공간에 똑같이 복제해 모니터링·시뮬레이션하는 기술.", "type": "mc", "choices": ["디지털트랙", "디지털트윈", "디지털트론", "디지털트리", "디지털트렌"], "tag": "객관식 · 5글자"}, {"id": "H-D11", "number": 11, "direction": "down", "row": 6, "col": 0, "answer": "디바운스", "clue": "연달아 발생하는 이벤트를 마지막 한 번만 실행되게 묶는 기법. 검색창 자동완성에 자주 쓴다.", "type": "mc", "choices": ["디바운스", "디바이스", "디바인스", "디바렌스", "디스턴스"], "tag": "객관식 · 4글자"}, {"id": "H-A12", "number": 12, "direction": "across", "row": 7, "col": 6, "answer": "크로스체크", "clue": "두 가지 이상의 방법이나 자료로 서로 대조해 확인함.", "type": "mc", "choices": ["크로스마크", "크로스토크", "크로스체크", "크로스워크", "크로스테크"], "tag": "객관식 · 5글자"}, {"id": "H-D13", "number": 13, "direction": "down", "row": 7, "col": 8, "answer": "스로틀링", "clue": "일정 시간 동안 함수가 실행되는 횟수를 제한하는 기법. 스크롤 이벤트 최적화에 쓴다.", "type": "mc", "choices": ["스크롤링", "스케일링", "스타일링", "스파클링", "스로틀링"], "tag": "객관식 · 4글자"}, {"id": "H-D14", "number": 14, "direction": "down", "row": 7, "col": 10, "answer": "크로마키", "clue": "초록·파란 배경 앞에서 촬영한 뒤 그 색만 투명하게 빼고 다른 영상을 합성하는 기술.", "type": "mc", "choices": ["크로마틱", "크로마키", "크로마톤", "크로마뷰", "크로마틴"], "tag": "객관식 · 4글자"}, {"id": "H-D15", "number": 15, "direction": "down", "row": 8, "col": 2, "answer": "캐시", "clue": "자주 쓰는 데이터를 가까운 곳에 임시 저장해 빠르게 꺼내 쓰는 공간. 브라우저 '○○ 삭제' 해보셨죠?", "type": "text", "choices": ["캐시"], "tag": "주관식 · 2글자"}, {"id": "H-D16", "number": 16, "direction": "down", "row": 8, "col": 5, "answer": "갈무리", "clue": "물건을 잘 정리하여 간수함, 또는 일을 처리하여 마무리함을 이르는 순우리말.", "type": "mc", "choices": ["마무리", "갈마리", "갈두리", "갈무리", "감무리"], "tag": "객관식 · 3글자"}, {"id": "H-A17", "number": 17, "direction": "across", "row": 9, "col": 0, "answer": "스태시", "clue": "Git에서 커밋하지 않은 변경 사항을 잠시 치워 두는 명령. git ○○○", "type": "text", "choices": ["스태시"], "tag": "주관식 · 3글자"}, {"id": "H-A18", "number": 18, "direction": "across", "row": 10, "col": 5, "answer": "리팩토링", "clue": "기능은 그대로 두고 코드의 내부 구조만 개선하는 작업.", "type": "mc", "choices": ["리모델링", "리팩토링", "리페어링", "리샘플링", "리렌더링"], "tag": "객관식 · 4글자"}]
+        };
+        const PUZZLE_WORDS = PUZZLE_SETS[PUZZLE_SET];
+        document.addEventListener('DOMContentLoaded', () => {
+            const t = document.getElementById('round-title'); if (t) t.textContent = '· ' + PUZZLE_SET + '라운드';
+            ['1', '2'].forEach(k => {
+                const b = document.getElementById('round-btn-' + k); if (!b) return;
+                b.className += k === PUZZLE_SET ? ' bg-amber-400 text-slate-950 border-amber-300' : ' bg-slate-800 text-slate-300 border-slate-600';
+                if (k !== PUZZLE_SET) b.onclick = (e) => { if (!confirm(k + '라운드를 새로 시작할까요?\n모든 번호 잠금이 풀리고 참가자는 번호를 다시 고릅니다.\n(현재 라운드 결과 발표를 먼저 끝내 주세요)')) e.preventDefault(); };
+            });
+        });
+        // 주관식 지원: 제출값이 문자열이면 그대로, 숫자면 보기 번호
+        function normAns(s) { return String(s || '').replace(/\s+/g, ''); }
+        function pickedText(w, v) {
+            if (v === undefined || v === null) return '';
+            return typeof v === 'string' ? v : (w.choices[v] || '');
+        }
+        function isCorrectPick(w, v) {
+            return v !== undefined && v !== '' && normAns(pickedText(w, v)) === normAns(w.answer);
+        }
+
+        // --- 전역 상태 ---
+        let state = null;
+        let soundEnabled = false;
+        let ttsEnabled = false;
+        let bgmEnabled = false;
+        let isNarrating = false;
+        let isClueListVisible = false;
+        let audioCtx = null;
+        let bgmLoopTimer = null;
+        let bgmStepIndex = 0;
+        let speechTimeoutTimer = null;
+        let clueRevealInterval = null;
+        let activeUtterance = null;
+        let pendingConfirmAction = null;
+
+        // 실시간 방/QR 참석 연동 상태
+        const urlParams = new URLSearchParams(window.location.search);
+        const ROOM_ID = urlParams.get('room') || '8387'; // 라운드가 바뀌어도 같은 방 → 참가자 화면이 자동으로 따라감 // 방 번호 고정 (참가자 화면과 동일해야 함)
+        // 참가자 화면 주소: 비워두면 운영자 화면과 같은 폴더의 mobile.html 을 자동 사용
+        const MOBILE_URL = '';
+        const MQTT_TOPIC_BASE = `biztech_quiz_2025/${ROOM_ID}`;
+        let mqttClient = null;
+        let localChannel = null;
+        let cloudMobileUrl = null;
+        let myAssignedSlot = null;
+        let myCheckedIn = false;
+        let myCustomName = '';
+        let myMobileQuestionIdx = 0;
+        let myMobileAnswers = {};
+        let myMobileSubmitted = false;
+        let myDeviceId = 'dev_' + Math.random().toString(36).substring(2, 9);
+
+        let roomData = {
+            roomId: ROOM_ID,
+            assignedUsers: {}, // { deviceId: slotNum }
+            attendedSlots: {}, // { slotNum: true }
+            slotNames: {},     // { slotNum: '홍길동' }
+            slotOwners: {}     // { slotNum: deviceId } (번호 점유 기기 잠금용)
+        };
+
+        // --- 유틸리티 ---
+        function getSingleChosung(ch) {
+            if (!ch) return '';
+            const code = ch.charCodeAt(0) - 0xAC00;
+            if (code >= 0 && code <= 11171) {
+                return CHOSUNG_LIST[Math.floor(code / 588)];
+            }
+            return ch;
+        }
+
+        function getWordCells(word) {
+            const cells = [];
+            for (let i = 0; i < word.answer.length; i++) {
+                cells.push({
+                    row: word.direction === 'down' ? word.row + i : word.row,
+                    col: word.direction === 'across' ? word.col + i : word.col
+                });
+            }
+            return cells;
+        }
+
+        function getSelectedWordObj() {
+            return PUZZLE_WORDS.find(w => w.id === state.selectedWordId) || PUZZLE_WORDS[0];
+        }
+
+        function getChallengerName(slotNum) {
+            const custom = roomData.slotNames[slotNum];
+            return custom ? `${slotNum}번 ${custom}` : `${slotNum}번 참가자`;
+        }
+
+        function revealFirstChosungForWord(st, word) {
+            return false; // 초성 힌트 사용 안 함
+            const cells = getWordCells(word);
+            for (let i = 0; i < cells.length; i++) {
+                const pos = cells[i];
+                const c = st.grid[pos.row][pos.col];
+                // 5개 보기가 모두 같은 글자를 공유하는 칸만 초성 공개 (단독 구분 글자 스포일러 방지)
+                const isSharedAcrossChoices = word.choices.every(choice => choice[i] === word.answer[i]);
+                if (c && !c.revealed && !c.chosungRevealed && isSharedAcrossChoices) {
+                    c.chosungRevealed = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function createInitialState() {
+            const grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+
+            // 1) 주제어 '비즈테크' 오픈
+            for (let i = 0; i < THEME_SEED_WORD.answer.length; i++) {
+                grid[THEME_SEED_WORD.row][THEME_SEED_WORD.col + i] = {
+                    char: THEME_SEED_WORD.answer[i],
+                    revealed: true,
+                    chosungRevealed: true,
+                    isTheme: true,
+                    wordIds: [],
+                    numbers: []
+                };
+            }
+
+            // 2) 11문제 배치
+            PUZZLE_WORDS.forEach(w => {
+                getWordCells(w).forEach((pos, idx) => {
+                    if (!grid[pos.row][pos.col]) {
+                        grid[pos.row][pos.col] = {
+                            char: w.answer[idx],
+                            revealed: false,
+                            chosungRevealed: false,
+                            isTheme: false,
+                            wordIds: [],
+                            numbers: []
+                        };
+                    }
+                    const cell = grid[pos.row][pos.col];
+                    if (!cell.wordIds.includes(w.id)) cell.wordIds.push(w.id);
+                    if (idx === 0 && !cell.numbers.includes(w.number)) cell.numbers.push(w.number);
+                });
+            });
+
+            const firstWord = PUZZLE_WORDS[0];
+            const st = {
+                grid,
+                selectedWordId: firstWord.id,
+                focusedCell: { row: firstWord.row, col: firstWord.col },
+                solvedWordIds: new Set(),
+                revealedClueWordIds: new Set(),
+                mcSubmissions: {},       // { wordId: { slotNum: choiceIdx } }
+                individualQuizOpen: true,
+                submittedSlots: {},      // { slotNum: true }
+                answeredCountBySlot: {}, // { slotNum: count }
+                teamScores: Array(CHALLENGER_COUNT).fill(0),
+                correctCountByChallenger: Array(CHALLENGER_COUNT).fill(0),
+                completed: false,
+                sessionId: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+            };
+
+            revealFirstChosungForWord(st, firstWord);
+            return st;
+        }
+
+        // --- 오디오 (효과음 + 퀴즈쇼 브금 + 중저음 성우 나레이션) ---
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            const ctx = ensureAudioCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+
+            try {
+                if (type === 'correct' || type === 'submit') {
+                    [523.25, 659.25, 783.99].forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                        gain.gain.setValueAtTime(0.14, now + i * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.08);
+                        osc.stop(now + i * 0.08 + 0.36);
+                    });
+                } else if (type === 'intro') {
+                    [440, 554.37, 659.25].forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                        gain.gain.setValueAtTime(0.08, now + i * 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.4);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.06);
+                        osc.stop(now + i * 0.06 + 0.42);
+                    });
+                } else if (type === 'victory') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+                        gain.gain.setValueAtTime(0.18, now + i * 0.11);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.55);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.11);
+                        osc.stop(now + i * 0.11 + 0.56);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function startNarrationBGM() {
+            if (!bgmEnabled) return;
+            stopQuizBGM();
+            const ctx = ensureAudioCtx();
+            if (!ctx) return;
+
+            const melody = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
+            bgmStepIndex = 0;
+
+            const playStep = () => {
+                if (!bgmEnabled || !isNarrating) {
+                    stopQuizBGM();
+                    return;
+                }
+                try {
+                    const now = ctx.currentTime;
+                    const freq = melody[bgmStepIndex % melody.length];
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.035, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                    bgmStepIndex++;
+                } catch (e) {}
+            };
+
+            playStep();
+            bgmLoopTimer = setInterval(playStep, 480);
+        }
+
+        function stopQuizBGM() {
+            if (bgmLoopTimer) {
+                clearInterval(bgmLoopTimer);
+                bgmLoopTimer = null;
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('sound-icon-off').classList.toggle('hidden', soundEnabled);
+        }
+
+        function toggleTTS() {
+            ttsEnabled = !ttsEnabled;
+            document.getElementById('tts-label').textContent = ttsEnabled ? '낭독 ON' : '낭독 OFF';
+            if (!ttsEnabled) stopSpeech();
+        }
+
+        function toggleBGM() {
+            bgmEnabled = !bgmEnabled;
+            document.getElementById('bgm-label').textContent = bgmEnabled ? '브금 ON' : '브금 OFF';
+            if (!bgmEnabled) stopQuizBGM();
+        }
+
+        function stopSpeech() {
+            if (speechTimeoutTimer) {
+                clearTimeout(speechTimeoutTimer);
+                speechTimeoutTimer = null;
+            }
+            if (clueRevealInterval) {
+                clearInterval(clueRevealInterval);
+                clueRevealInterval = null;
+            }
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+            activeUtterance = null;
+            isNarrating = false;
+            stopQuizBGM();
+            const ind = document.getElementById('narrator-indicator');
+            if (ind) ind.classList.add('hidden');
+            const subBar = document.getElementById('subtitle-status-bar');
+            if (subBar) {
+                subBar.classList.add('hidden');
+                subBar.classList.remove('flex');
+            }
+            const cursor = document.getElementById('clue-typing-cursor');
+            if (cursor) cursor.classList.add('hidden');
+        }
+
+        function selectKoreanVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = window.speechSynthesis.getVoices() || [];
+            const koVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+            if (koVoices.length === 0) return null;
+            // 피치 조절이 잘 적용되는 로컬 한국어 성우 우선 선택
+            return koVoices.find(v => /heami|yuna|google/i.test(v.name) && !/online/i.test(v.name))
+                || koVoices.find(v => !/online/i.test(v.name))
+                || koVoices[0];
+        }
+
+        function speakCurrentClue() {
+            const word = getSelectedWordObj();
+            if (!word) return;
+            stopSpeech();
+
+            const questionEl = document.getElementById('clue-question');
+            const subBar = document.getElementById('subtitle-status-bar');
+            const cursor = document.getElementById('clue-typing-cursor');
+            const ind = document.getElementById('narrator-indicator');
+            const alreadyRevealed = state.revealedClueWordIds.has(word.id);
+
+            if (!ttsEnabled || !('speechSynthesis' in window)) {
+                state.revealedClueWordIds.add(word.id);
+                if (questionEl) questionEl.textContent = word.clue;
+                return;
+            }
+
+            isNarrating = true;
+            if (ind) ind.classList.remove('hidden');
+            if (subBar) {
+                subBar.classList.remove('hidden');
+                subBar.classList.add('flex');
+            }
+            if (cursor && !alreadyRevealed) cursor.classList.remove('hidden');
+
+            playTone('intro');
+            startNarrationBGM();
+
+            const dirText = word.direction === 'across' ? '가로' : '세로';
+            const fullText = `${dirText} ${word.number}번 문제입니다. ${word.clue}`;
+            const clueText = word.clue;
+
+            // 자막 타이핑/하이라이트 연출
+            let charIdx = 0;
+            if (!alreadyRevealed && questionEl) questionEl.textContent = '';
+
+            const msPerChar = Math.max(45, Math.min(85, Math.floor(4200 / Math.max(clueText.length, 1))));
+            clueRevealInterval = setInterval(() => {
+                charIdx++;
+                if (questionEl) {
+                    if (!alreadyRevealed) {
+                        questionEl.textContent = clueText.slice(0, charIdx);
+                    } else {
+                        const spoken = clueText.slice(0, charIdx);
+                        const rest = clueText.slice(charIdx);
+                        questionEl.innerHTML = `<span class="text-amber-300">${spoken}</span><span>${rest}</span>`;
+                    }
+                }
+                if (charIdx >= clueText.length) {
+                    clearInterval(clueRevealInterval);
+                    clueRevealInterval = null;
+                    state.revealedClueWordIds.add(word.id);
+                    if (cursor) cursor.classList.add('hidden');
+                }
+            }, msPerChar);
+
+            const finishNarration = () => {
+                state.revealedClueWordIds.add(word.id);
+                if (questionEl) questionEl.textContent = word.clue;
+                stopSpeech();
+            };
+
+            try {
+                const utter = new SpeechSynthesisUtterance(fullText);
+                utter.lang = 'ko-KR';
+                utter.pitch = 0.48; // 중저음 베테랑 성우 톤
+                utter.rate = 0.88;
+                const v = selectKoreanVoice();
+                if (v) utter.voice = v;
+
+                utter.onend = finishNarration;
+                utter.onerror = finishNarration;
+                activeUtterance = utter;
+
+                setTimeout(() => {
+                    try { window.speechSynthesis.speak(utter); } catch (e) { finishNarration(); }
+                }, 80);
+
+                // 안전 타임아웃 (브라우저 onend 미발생 대비)
+                speechTimeoutTimer = setTimeout(finishNarration, Math.max(7000, fullText.length * 130));
+            } catch (e) {
+                finishNarration();
+            }
+        }
+
+        // --- 개별 풀이 채점 및 점수 계산 ---
+        function recalcSlotScore(slotNum) {
+            let correct = 0;
+            let answered = 0;
+            PUZZLE_WORDS.forEach(w => {
+                const sub = state.mcSubmissions[w.id];
+                if (sub && sub[slotNum] !== undefined) {
+                    answered++;
+                    if (isCorrectPick(w, sub[slotNum])) {
+                        correct++;
+                    }
+                }
+            });
+            state.answeredCountBySlot[slotNum] = answered;
+            state.correctCountByChallenger[slotNum - 1] = correct;
+            state.teamScores[slotNum - 1] = correct * 100;
+        }
+
+        function handleParticipantProgress(slotNum, answersMap, isFinalSubmit, customName) {
+            if (!slotNum || slotNum < 1 || slotNum > CHALLENGER_COUNT) return;
+            if (!state.individualQuizOpen) return; // 마감 후에는 답안 변경 불가
+            roomData.attendedSlots[slotNum] = true;
+            if (customName && customName.trim()) {
+                roomData.slotNames[slotNum] = customName.trim().slice(0, 10);
+            }
+            if (answersMap && typeof answersMap === 'object') {
+                Object.keys(answersMap).forEach(wordId => {
+                    const wObj = PUZZLE_WORDS.find(x => x.id === wordId);
+                    if (!wObj) return;
+                    if (wObj.type === 'text') {
+                        const txt = normAns(answersMap[wordId]).slice(0, wObj.answer.length);
+                        if (!state.mcSubmissions[wordId]) state.mcSubmissions[wordId] = {};
+                        if (txt) state.mcSubmissions[wordId][slotNum] = txt;
+                        else delete state.mcSubmissions[wordId][slotNum];
+                        return;
+                    }
+                    const idx = Number(answersMap[wordId]);
+                    if (!Number.isNaN(idx) && idx >= 0 && idx < 5) {
+                        if (!state.mcSubmissions[wordId]) state.mcSubmissions[wordId] = {};
+                        state.mcSubmissions[wordId][slotNum] = idx;
+                    }
+                });
+            }
+            if (isFinalSubmit) {
+                state.submittedSlots[slotNum] = true;
+                playTone('submit');
+                showFeedback(`🏁 ${getChallengerName(slotNum)}님이 ${PUZZLE_WORDS.length}문제 최종 답안을 제출했습니다!`, 'success');
+            }
+            recalcSlotScore(slotNum);
+            renderAll();
+        }
+
+        function revealWordOnGrid(word) {
+            getWordCells(word).forEach(pos => {
+                const c = state.grid[pos.row][pos.col];
+                if (c) {
+                    c.revealed = true;
+                    c.chosungRevealed = true;
+                }
+            });
+            state.solvedWordIds.add(word.id);
+        }
+
+        function revealCurrentWordStats() {
+            const word = getSelectedWordObj();
+            revealWordOnGrid(word);
+            playTone('correct');
+            showFeedback(`✅ '${word.answer}' 정답 및 문항별 선택 비율 통계를 공개했습니다!`, 'success');
+            renderAll();
+            checkAllRevealed();
+        }
+
+        function toggleIndividualQuizLock() {
+            state.individualQuizOpen = !state.individualQuizOpen;
+            if (!state.individualQuizOpen) {
+                PUZZLE_WORDS.forEach(w => revealWordOnGrid(w));
+                playTone('victory');
+                showFeedback(`🔒 개별 풀이를 마감하고 ${PUZZLE_WORDS.length}개 전체 정답 및 최종 합산 점수를 공개했습니다!`, 'success');
+                renderAll();
+                broadcastRoomState();
+                openVictoryModal();
+            } else {
+                showFeedback('🟢 개별 풀이를 다시 열었습니다.', 'info');
+                renderAll();
+                broadcastRoomState();
+            }
+        }
+
+        function checkAllRevealed() {
+            if (state.solvedWordIds.size === PUZZLE_WORDS.length && !state.completed) {
+                state.completed = true;
+                playTone('victory');
+                setTimeout(() => openVictoryModal(), 450);
+            }
+        }
+
+        function simulate21McResponses() {
+            const sampleNames = [
+                '김민수', '이서연', '박지훈', '최수빈', '정우성', '한지민', '강동원',
+                '윤아름', '장현우', '임소영', '오태양', '서유진', '신동엽', '권나라',
+                '황정민', '안유진', '송강호', '조인성', '배수지', '유재석', '차은우'
+            ];
+            for (let slot = 1; slot <= CHALLENGER_COUNT; slot++) {
+                roomData.attendedSlots[slot] = true;
+                roomData.slotOwners[slot] = 'sim_' + slot;
+                if (!roomData.slotNames[slot]) {
+                    roomData.slotNames[slot] = sampleNames[slot - 1];
+                }
+                const skill = 0.45 + Math.random() * 0.5;
+                PUZZLE_WORDS.forEach(w => {
+                    if (!state.mcSubmissions[w.id]) state.mcSubmissions[w.id] = {};
+                    if (w.type === 'text') {
+                        state.mcSubmissions[w.id][slot] = Math.random() > skill ? '모르겠음'.slice(0, w.answer.length) : w.answer;
+                        return;
+                    }
+                    const correctIdx = w.choices.indexOf(w.answer);
+                    let chosenIdx = correctIdx;
+                    if (Math.random() > skill) {
+                        const wrongIdxs = [0, 1, 2, 3, 4].filter(i => i !== correctIdx);
+                        chosenIdx = wrongIdxs[Math.floor(Math.random() * wrongIdxs.length)];
+                    }
+                    state.mcSubmissions[w.id][slot] = chosenIdx;
+                });
+                state.submittedSlots[slot] = true;
+                recalcSlotScore(slot);
+            }
+            playTone('correct');
+            showFeedback(`🧪 가상 참가자 참석 확인 및 ${PUZZLE_WORDS.length}문제 개별 제출이 완료되었습니다! 합산 순위표를 확인해 보세요.`, 'info');
+            renderAll();
+            broadcastRoomState();
+        }
+
+        // --- UI 렌더링 ---
+        function showFeedback(msg, type = 'info') {
+            const box = document.getElementById('feedback-box');
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.remove('hidden', 'bg-emerald-950/80', 'text-emerald-200', 'border-emerald-500/40', 'bg-amber-950/80', 'text-amber-200', 'border-amber-500/40');
+            if (type === 'success') {
+                box.classList.add('bg-emerald-950/80', 'text-emerald-200', 'border', 'border-emerald-500/40');
+            } else {
+                box.classList.add('bg-amber-950/80', 'text-amber-200', 'border', 'border-amber-500/40');
+            }
+        }
+
+        function renderTeamScoreboard() {
+            const board = document.getElementById('team-scoreboard');
+            if (!board) return;
+            board.innerHTML = '';
+
+            let attendedCount = 0;
+            let submittedCount = 0;
+
+            for (let slot = 1; slot <= CHALLENGER_COUNT; slot++) {
+                const isAttended = !!roomData.attendedSlots[slot];
+                const isSubmitted = !!state.submittedSlots[slot];
+                const answeredCnt = state.answeredCountBySlot[slot] || 0;
+                const score = state.teamScores[slot - 1] || 0;
+                const label = getChallengerName(slot);
+
+                if (isAttended) attendedCount++;
+                if (isSubmitted) submittedCount++;
+
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-2 border transition text-center flex flex-col justify-between ${
+                    isSubmitted
+                        ? 'bg-emerald-950/55 border-emerald-400/60 cursor-pointer hover:border-rose-400/70'
+                        : isAttended
+                            ? 'bg-slate-900/95 border-amber-400/50 cursor-pointer hover:border-rose-400/70'
+                            : 'bg-slate-950/70 border-slate-800/90 opacity-75'
+                }`;
+
+                if (isAttended) {
+                    card.title = '클릭 시 이 번호의 사용 잠금을 해제(초기화)합니다.';
+                    card.onclick = () => requestReleaseSlot(slot);
+                }
+
+                let statusHtml = `<span class="text-[10px] text-slate-500 font-bold">빈 번호</span>`;
+                if (isSubmitted) {
+                    statusHtml = `<span class="text-[10px] text-emerald-300 font-black">🔒 제출완료</span>`;
+                } else if (isAttended) {
+                    statusHtml = `<span class="text-[10px] text-amber-300 font-black">✏️ ${answeredCnt}/${PUZZLE_WORDS.length}문제 풀이</span>`;
+                }
+
+                card.innerHTML = `
+                    <div class="text-[11px] font-bold text-slate-200 truncate" title="${label}">${label}</div>
+                    <div class="text-sm font-black ${isSubmitted ? 'text-amber-300' : 'text-slate-400'} my-0.5">${(isSubmitted || !state.individualQuizOpen) ? score + '점' : (isAttended ? '풀이 중' : '-')}</div>
+                    <div>${statusHtml}</div>
+                `;
+                board.appendChild(card);
+            }
+
+            document.getElementById('attendance-count-banner').textContent = `🟢 QR 참석 확인: ${attendedCount}명`;
+            document.getElementById('qr-connected-count').textContent = `${attendedCount}명`;
+            document.getElementById('submitted-header-display').textContent = `${submittedCount}명`;
+            document.getElementById('progress-display').textContent = `${state.solvedWordIds.size} / ${PUZZLE_WORDS.length}`;
+            document.getElementById('mc-response-counter').textContent = `제출: ${submittedCount}명`;
+
+            const qrSlotStatus = document.getElementById('qr-slot-status');
+            if (qrSlotStatus) {
+                const attendedNums = Object.keys(roomData.attendedSlots).map(Number).sort((a, b) => a - b);
+                if (attendedNums.length === 0) {
+                    qrSlotStatus.textContent = `아직 QR 참석 확인한 참가자가 없습니다. (0명)`;
+                } else {
+                    qrSlotStatus.textContent = `참석 완료 (${attendedNums.length}명): ` +
+                        attendedNums.map(n => getChallengerName(n)).join(', ');
+                }
+            }
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('puzzle-grid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const activeWord = getSelectedWordObj();
+            const activeCoords = new Set(getWordCells(activeWord).map(p => `${p.row},${p.col}`));
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    const div = document.createElement('div');
+
+                    if (!cell) {
+                        div.className = 'cell-empty';
+                        container.appendChild(div);
+                        continue;
+                    }
+
+                    const key = `${r},${c}`;
+                    const isFocused = state.focusedCell && state.focusedCell.row === r && state.focusedCell.col === c;
+                    const isHighlighted = activeCoords.has(key);
+
+                    let cls = 'cell-active';
+                    if (cell.isTheme) cls += ' cell-theme';
+                    else if (cell.revealed) cls += ' cell-solved';
+                    else if (isFocused) cls += ' cell-focused';
+                    else if (isHighlighted) cls += ' cell-highlighted';
+
+                    div.className = cls;
+                    div.onclick = () => handleCellClick(r, c);
+
+                    if (cell.numbers.length > 0) {
+                        const numSpan = document.createElement('span');
+                        numSpan.className = `absolute top-0.5 left-0.5 text-[8px] sm:text-[9px] font-black leading-none ${cell.revealed && !cell.isTheme ? 'text-amber-300' : 'text-slate-600'}`;
+                        numSpan.textContent = cell.numbers.join('/');
+                        div.appendChild(numSpan);
+                    }
+
+                    const charSpan = document.createElement('span');
+                    if (cell.revealed) {
+                        charSpan.className = 'text-sm sm:text-lg font-black';
+                        charSpan.textContent = cell.char;
+                    } else if (cell.chosungRevealed) {
+                        charSpan.className = 'text-xs sm:text-sm font-black text-indigo-600';
+                        charSpan.textContent = getSingleChosung(cell.char);
+                    }
+                    div.appendChild(charSpan);
+                    container.appendChild(div);
+                }
+            }
+        }
+
+        function renderActiveClueCard() {
+            const word = getSelectedWordObj();
+            const dirLabel = word.direction === 'across' ? '가로' : '세로';
+
+            document.getElementById('clue-badge').textContent = `${dirLabel} ${word.number}번`;
+            document.getElementById('clue-length').textContent = `${word.answer.length}글자`;
+            document.getElementById('clue-tag').textContent = word.tag;
+
+            const questionEl = document.getElementById('clue-question');
+            if (!isNarrating) {
+                questionEl.textContent = word.clue;
+                state.revealedClueWordIds.add(word.id);
+            }
+
+            // 초성 안내
+            const hintChars = getWordCells(word).map(pos => {
+                const c = state.grid[pos.row][pos.col];
+                if (c.revealed) return c.char;
+                if (c.chosungRevealed) return getSingleChosung(c.char);
+                return '□';
+            });
+            document.getElementById('hint-text').textContent = `초성 안내: ${hintChars.join(' ')}`;
+
+            // 상태 배지 & 버튼
+            const lockBtn = document.getElementById('mc-lock-btn');
+            const statusBadge = document.getElementById('mc-status-badge');
+            if (state.individualQuizOpen) {
+                statusBadge.textContent = '🟢 개별 풀이 진행 중';
+                statusBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 text-xs font-black';
+                lockBtn.textContent = '🔒 풀이 마감 & 전체 정답 공개';
+            } else {
+                statusBadge.textContent = '🏁 풀이 마감 · 전체 정답 공개됨';
+                statusBadge.className = 'px-2.5 py-1 rounded-lg bg-rose-500/25 text-rose-300 border border-rose-400/40 text-xs font-black';
+                lockBtn.textContent = '🔓 개별 풀이 다시 열기';
+            }
+
+            // 문항별 5지선다 통계 렌더링
+            const submissions = state.mcSubmissions[word.id] || {};
+            const totalResponses = Object.keys(submissions).length;
+            const isRevealed = state.solvedWordIds.has(word.id) || !state.individualQuizOpen;
+            document.getElementById('word-stat-badge').textContent = `이 문제 응답 ${totalResponses}명`;
+
+            const counts = [0, 0, 0, 0, 0];
+            Object.values(submissions).forEach(idx => {
+                if (idx >= 0 && idx < 5) counts[idx]++;
+            });
+
+            const choicesContainer = document.getElementById('mc-choices-container');
+            choicesContainer.innerHTML = '';
+
+            if (word.type === 'text') {
+                const vals = Object.values(submissions);
+                const okCnt = vals.filter(v => isCorrectPick(word, v)).length;
+                const wrongMap = {};
+                vals.filter(v => !isCorrectPick(word, v)).forEach(v => { wrongMap[v] = (wrongMap[v] || 0) + 1; });
+                const wrongTop = Object.entries(wrongMap).sort((a, b) => b[1] - a[1]).slice(0, 4);
+                const pct = totalResponses > 0 ? Math.round(okCnt / totalResponses * 100) : 0;
+                choicesContainer.innerHTML = `
+                    <div class="rounded-xl border p-3 ${isRevealed ? 'bg-emerald-950/60 border-emerald-400' : 'bg-slate-900/85 border-slate-700/80'}">
+                        <div class="flex items-center justify-between text-sm font-black">
+                            <span class="text-amber-300">✍️ 주관식 · ${isRevealed ? '정답: <span class=\'text-emerald-200\'>' + word.answer + '</span>' : '정답 비공개'}</span>
+                            <span class="${isRevealed ? 'text-amber-300' : 'text-slate-500'}">${isRevealed ? `정답 ${okCnt}명 (${pct}%)` : '통계 대기'}</span>
+                        </div>
+                        ${isRevealed && wrongTop.length ? `<div class="mt-2 text-xs text-slate-300">오답: ${wrongTop.map(([t, n]) => `${t} ${n}명`).join(' · ')}</div>` : ''}
+                    </div>`;
+                return;
+            }
+
+            word.choices.forEach((choiceText, idx) => {
+                const isCorrectChoice = choiceText === word.answer;
+                const count = counts[idx];
+                const pct = totalResponses > 0 ? Math.round((count / totalResponses) * 100) : 0;
+
+                const row = document.createElement('div');
+                row.className = `relative overflow-hidden rounded-xl border p-2.5 transition ${
+                    isRevealed && isCorrectChoice
+                        ? 'bg-emerald-950/60 border-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.3)]'
+                        : 'bg-slate-900/85 border-slate-700/80'
+                }`;
+
+                const barWidth = isRevealed ? pct : 0;
+                const barColor = isCorrectChoice ? 'bg-emerald-500/30' : 'bg-indigo-500/25';
+
+                row.innerHTML = `
+                    <div class="absolute inset-y-0 left-0 ${barColor} transition-all duration-500" style="width: ${barWidth}%"></div>
+                    <div class="relative flex items-center justify-between gap-2 text-xs sm:text-sm">
+                        <div class="flex items-center gap-2 font-bold ${isRevealed && isCorrectChoice ? 'text-emerald-200' : 'text-slate-100'}">
+                            <span class="text-amber-300 font-black">${CIRCLED_NUMS[idx]}</span>
+                            <span>${choiceText}</span>
+                            ${isRevealed && isCorrectChoice ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400 text-slate-950 text-[10px] font-black">정답</span>' : ''}
+                        </div>
+                        <div class="text-xs font-black ${isRevealed ? 'text-amber-300' : 'text-slate-500'}">
+                            ${isRevealed ? `${count}명 (${pct}%)` : '통계 대기'}
+                        </div>
+                    </div>
+                `;
+                choicesContainer.appendChild(row);
+            });
+        }
+
+        function renderClueLists() {
+            const acrossList = document.getElementById('across-list');
+            const downList = document.getElementById('down-list');
+            acrossList.innerHTML = '';
+            downList.innerHTML = '';
+
+            let acrossTotal = 0, acrossSolved = 0, downTotal = 0, downSolved = 0;
+
+            PUZZLE_WORDS.forEach(w => {
+                const solved = state.solvedWordIds.has(w.id);
+                const selected = state.selectedWordId === w.id;
+                if (w.direction === 'across') {
+                    acrossTotal++;
+                    if (solved) acrossSolved++;
+                } else {
+                    downTotal++;
+                    if (solved) downSolved++;
+                }
+
+                const li = document.createElement('li');
+                li.className = `p-2.5 rounded-xl cursor-pointer border transition ${
+                    selected
+                        ? 'bg-amber-400/20 border-amber-400 text-white'
+                        : solved
+                            ? 'bg-slate-900/50 border-slate-800 text-slate-400'
+                            : 'bg-slate-900/80 border-slate-800 hover:border-slate-600 text-slate-200'
+                }`;
+                li.onclick = () => selectWord(w.id, true);
+                li.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-0.5">
+                        <span class="font-black text-amber-300">${w.number}번 (${w.answer.length}글자)</span>
+                        ${solved ? `<span class="text-[11px] font-black text-emerald-300">✓ ${w.answer}</span>` : ''}
+                    </div>
+                    <p class="text-xs leading-snug line-clamp-2">${w.clue}</p>
+                `;
+
+                if (w.direction === 'across') acrossList.appendChild(li);
+                else downList.appendChild(li);
+            });
+
+            document.getElementById('across-count').textContent = `${acrossSolved}/${acrossTotal}`;
+            document.getElementById('down-count').textContent = `${downSolved}/${downTotal}`;
+        }
+
+        // --- 새로고침해도 유지: 라운드별 상태 저장/복원 ---
+        const SNAP_KEY = `biztech_host_${ROOM_ID}_set${PUZZLE_SET}`;
+        function saveSnapshot() {
+            if (!state) return;
+            try {
+                const st = Object.assign({}, state, {
+                    solvedWordIds: Array.from(state.solvedWordIds || []),
+                    revealedClueWordIds: Array.from(state.revealedClueWordIds || [])
+                });
+                localStorage.setItem(SNAP_KEY, JSON.stringify({ v: 1, state: st, roomData }));
+            } catch (e) {}
+        }
+        function restoreSnapshot() {
+            try {
+                // 라운드 버튼으로 넘어온 경우(fresh=1): 해당 라운드를 새로 시작 (잠금·점수 초기화)
+                if (urlParams.get('fresh') === '1') {
+                    localStorage.removeItem(SNAP_KEY);
+                    const u = new URL(window.location.href); u.searchParams.delete('fresh');
+                    history.replaceState(null, '', u.toString());
+                    return;
+                }
+                const raw = localStorage.getItem(SNAP_KEY);
+                if (!raw) return;
+                const snap = JSON.parse(raw);
+                if (!snap || snap.v !== 1 || !snap.state) return;
+                const st = snap.state;
+                st.solvedWordIds = new Set(st.solvedWordIds || []);
+                st.revealedClueWordIds = new Set(st.revealedClueWordIds || []);
+                Object.assign(state, st);
+                if (snap.roomData) Object.assign(roomData, snap.roomData, { roomId: ROOM_ID });
+            } catch (e) {}
+        }
+        setInterval(saveSnapshot, 2000);
+        window.addEventListener('beforeunload', saveSnapshot);
+
+        function renderAll() {
+            saveSnapshot();
+            renderTeamScoreboard();
+            renderGrid();
+            renderActiveClueCard();
+            renderClueLists();
+        }
+
+        // --- 퍼즐 인터랙션 ---
+        function selectWord(wordId, shouldSpeak = true) {
+            const word = PUZZLE_WORDS.find(w => w.id === wordId);
+            if (!word) return;
+            state.selectedWordId = word.id;
+            state.focusedCell = { row: word.row, col: word.col };
+            revealFirstChosungForWord(state, word);
+            renderAll();
+            if (shouldSpeak) speakCurrentClue();
+        }
+
+        function handleCellClick(r, c) {
+            const cell = state.grid[r][c];
+            if (!cell || cell.wordIds.length === 0) return;
+
+            let nextWordId = cell.wordIds[0];
+            if (cell.wordIds.length > 1 && cell.wordIds.includes(state.selectedWordId)) {
+                const idx = cell.wordIds.indexOf(state.selectedWordId);
+                nextWordId = cell.wordIds[(idx + 1) % cell.wordIds.length];
+            }
+            state.focusedCell = { row: r, col: c };
+            selectWord(nextWordId, true);
+        }
+
+        function toggleDirectionOnCurrentCell() {
+            if (!state.focusedCell) return;
+            handleCellClick(state.focusedCell.row, state.focusedCell.col);
+        }
+
+        function moveToNextWord() {
+            const curIdx = PUZZLE_WORDS.findIndex(w => w.id === state.selectedWordId);
+            const nextWord = PUZZLE_WORDS[(curIdx + 1) % PUZZLE_WORDS.length];
+            selectWord(nextWord.id, true);
+        }
+
+        function toggleClueListVisibility() {
+            isClueListVisible = !isClueListVisible;
+            const wrapper = document.getElementById('clue-lists-wrapper');
+            const text = document.getElementById('toggle-clue-list-text');
+            const icon = document.getElementById('toggle-clue-list-icon');
+            if (isClueListVisible) {
+                wrapper.classList.remove('hidden');
+                wrapper.classList.add('grid');
+                text.textContent = '가로·세로 열쇠 숨기기';
+                icon.textContent = '🙈';
+            } else {
+                wrapper.classList.add('hidden');
+                wrapper.classList.remove('grid');
+                text.textContent = '가로·세로 열쇠 펼치기';
+                icon.textContent = '👁️';
+            }
+        }
+
+        // --- 확인 모달 / 완주 모달 / 순위 통계 모달 ---
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            pendingConfirmAction = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmAction = null;
+        }
+
+        function requestRevealAll() {
+            openConfirmModal('전체 정답 공개', `${PUZZLE_WORDS.length}개 문제의 정답과 문항별 선택 비율 통계를 모두 공개할까요?`, () => {
+                state.individualQuizOpen = false;
+                PUZZLE_WORDS.forEach(w => revealWordOnGrid(w));
+                playTone('victory');
+                renderAll();
+                broadcastRoomState();
+                openVictoryModal();
+            });
+        }
+
+        function requestResetPuzzle() {
+            openConfirmModal('처음부터 다시 풀기', '현재 모든 참가자의 제출 답안과 합산 점수를 초기화할까요?', () => {
+                stopSpeech();
+                state = createInitialState();
+                myMobileAnswers = {};
+                myMobileSubmitted = false;
+                myMobileQuestionIdx = 0;
+                showFeedback('↻ 퀴즈가 초기화되었습니다.', 'info');
+                renderAll();
+                broadcastRoomState();
+            });
+        }
+
+        function getSortedRanking() {
+            const list = [];
+            for (let slot = 1; slot <= CHALLENGER_COUNT; slot++) {
+                list.push({
+                    slot,
+                    name: getChallengerName(slot),
+                    attended: !!roomData.attendedSlots[slot],
+                    submitted: !!state.submittedSlots[slot],
+                    answered: state.answeredCountBySlot[slot] || 0,
+                    correct: state.correctCountByChallenger[slot - 1] || 0,
+                    score: state.teamScores[slot - 1] || 0
+                });
+            }
+            list.sort((a, b) => b.score - a.score || (b.submitted ? 1 : 0) - (a.submitted ? 1 : 0) || a.slot - b.slot);
+            return list;
+        }
+
+        function openVictoryModal() {
+            const ranking = getSortedRanking();
+            const submittedList = ranking.filter(r => r.submitted);
+            const top = ranking[0];
+
+            document.getElementById('victory-participants').textContent = `${submittedList.length}명 제출`;
+            document.getElementById('victory-winner').textContent = top && top.score > 0 ? top.name : '집계 대기';
+            document.getElementById('victory-top-score').textContent = `${top ? top.score : 0}점`;
+
+            const summary = document.getElementById('victory-team-summary');
+            summary.innerHTML = '';
+            ranking.forEach((item, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
+                const div = document.createElement('div');
+                div.className = 'p-2 rounded-xl border text-center ' + (idx < 3 ? 'bg-amber-400/15 border-amber-400/70' : 'bg-slate-900/90 border-slate-700') + (item.submitted ? '' : ' opacity-50');
+                div.innerHTML = `
+                    <div class="text-[10px] font-black text-amber-300">${medal}</div>
+                    <div class="font-bold text-white truncate">${item.name}</div>
+                    <div class="text-sky-300 font-black">${item.score}점</div>
+                `;
+                summary.appendChild(div);
+            });
+
+            const modal = document.getElementById('victory-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeVictoryModal() {
+            const modal = document.getElementById('victory-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openStatsModal() {
+            const ranking = getSortedRanking();
+            const attendedCnt = ranking.filter(r => r.attended).length;
+            const submittedList = ranking.filter(r => r.submitted);
+            const avg = submittedList.length > 0
+                ? Math.round(submittedList.reduce((acc, r) => acc + r.score, 0) / submittedList.length)
+                : 0;
+            const topScore = ranking.length > 0 ? ranking[0].score : 0;
+
+            document.getElementById('stats-attend-submit').textContent = `${attendedCnt} / ${submittedList.length}명`;
+            document.getElementById('stats-avg-score').textContent = `${avg}점`;
+            document.getElementById('stats-top-score').textContent = `${topScore}점`;
+
+            const tbody = document.getElementById('stats-ranking-tbody');
+            tbody.innerHTML = '';
+            ranking.forEach((item, idx) => {
+                const medal = idx === 0 && item.score > 0 ? '🥇 1위'
+                    : idx === 1 && item.score > 0 ? '🥈 2위'
+                    : idx === 2 && item.score > 0 ? '🥉 3위'
+                    : `${idx + 1}위`;
+
+                const statusText = item.submitted
+                    ? '<span class="text-emerald-300 font-black">제출완료</span>'
+                    : item.attended
+                        ? `<span class="text-amber-300 font-bold">풀이중 (${item.answered}/${PUZZLE_WORDS.length})</span>`
+                        : '<span class="text-slate-500">미참석</span>';
+
+                const tr = document.createElement('tr');
+                tr.className = idx < 3 && item.score > 0 ? 'bg-amber-400/10' : '';
+                tr.innerHTML = `
+                    <td class="py-2 px-3 font-black text-amber-300">${medal}</td>
+                    <td class="py-2 px-3 font-bold text-white">${item.name}</td>
+                    <td class="py-2 px-3 text-center">${statusText}</td>
+                    <td class="py-2 px-3 text-center text-sky-300 font-bold">${item.correct} / ${PUZZLE_WORDS.length}</td>
+                    <td class="py-2 px-3 text-right font-black text-amber-300">${item.score}점</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const modal = document.getElementById('stats-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeStatsModal() {
+            const modal = document.getElementById('stats-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyTextFallback(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showFeedback(successMsg, 'success');
+            } catch (e) {
+                showFeedback('복사에 실패했습니다.', 'info');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function copyStatsSummary() {
+            const ranking = getSortedRanking();
+            const lines = ['[비즈테크 퀴즈쇼 - 달인전 합산 순위표]'];
+            ranking.forEach((r, idx) => {
+                lines.push(`${idx + 1}위. ${r.name} - ${r.score}점 (${r.correct}/${PUZZLE_WORDS.length} 정답)`);
+            });
+            copyTextFallback(lines.join('\n'), '📋 합산 순위표를 클립보드에 복사했습니다!');
+        }
+
+        // --- 실시간 통신 (MQTT + BroadcastChannel 안전 처리) ---
+        function canUseExternalWebSocket() {
+            try {
+                if (typeof mqtt === 'undefined') return false;
+                if (window.location.protocol === 'about:' || window.location.protocol === 'blob:' || window.location.href.startsWith('null')) {
+                    return false;
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function initRealtimeSync() {
+            const badge = document.getElementById('mqtt-status-badge');
+
+            // 1) 동일 브라우저 탭/창 간 동기화 (BroadcastChannel)
+            try {
+                if ('BroadcastChannel' in window) {
+                    localChannel = new BroadcastChannel(`biztech_room_${ROOM_ID}`);
+                    localChannel.onmessage = (ev) => handleIncomingMessage(ev.data);
+                    setTimeout(() => { try { broadcastRoomState(); } catch (e) {} }, 300);
+                }
+            } catch (e) {}
+
+            // 2) 외부 스마트폰 실시간 연결 (MQTT over WSS - 보안 제한 환경에서는 안전하게 건너뜀)
+            if (!canUseExternalWebSocket()) {
+                if (badge) badge.textContent = '로컬 미리보기 모드 (내보내기 시 실서버 연동)';
+                return;
+            }
+
+            try {
+                mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+                    clientId: 'biztech_host_' + Math.random().toString(16).slice(2, 10),
+                    clean: true,
+                    connectTimeout: 5000,
+                    reconnectPeriod: 3000
+                });
+
+                mqttClient.on('connect', () => {
+                    if (badge) badge.textContent = '⚡ 실시간 클라우드 중계 연결됨';
+                    try {
+                        mqttClient.subscribe(`${MQTT_TOPIC_BASE}/to_host`);
+                        broadcastRoomState();
+                    } catch (e) {}
+                });
+
+                mqttClient.on('message', (topic, payload) => {
+                    try {
+                        const data = JSON.parse(payload.toString());
+                        handleIncomingMessage(data);
+                    } catch (e) {}
+                });
+
+                mqttClient.on('error', () => {
+                    if (badge) badge.textContent = '⚠️ 연결 오류 · 자동 재연결 시도 중';
+                });
+                mqttClient.on('offline', () => {
+                    if (badge) badge.textContent = '⚠️ 연결 끊김 · 자동 재연결 시도 중';
+                });
+            } catch (e) {
+                if (badge) badge.textContent = '로컬 미리보기 모드';
+            }
+        }
+
+        function broadcastRoomState() {
+            const payload = {
+                type: 'ROOM_STATE',
+                roomId: ROOM_ID,
+                puzzleSet: PUZZLE_SET,
+                sessionId: state ? state.sessionId : '',
+                individualQuizOpen: state.individualQuizOpen,
+                attendedSlots: roomData.attendedSlots,
+                slotNames: roomData.slotNames,
+                slotOwners: roomData.slotOwners
+            };
+            if (localChannel) {
+                try { localChannel.postMessage(payload); } catch (e) {}
+            }
+            if (mqttClient && mqttClient.connected) {
+                try {
+                    mqttClient.publish(`${MQTT_TOPIC_BASE}/to_clients`, JSON.stringify(payload), { retain: true });
+                } catch (e) {}
+            }
+        }
+
+        function sendDirectClientEvent(payload) {
+            if (localChannel) {
+                try { localChannel.postMessage(payload); } catch (e) {}
+            }
+            if (mqttClient && mqttClient.connected) {
+                try {
+                    mqttClient.publish(`${MQTT_TOPIC_BASE}/to_clients`, JSON.stringify(payload));
+                } catch (e) {}
+            }
+        }
+
+        function handleIncomingMessage(msg) {
+            if (!msg || !msg.type) return;
+            if (msg.type === 'REQUEST_STATE') {
+                broadcastRoomState();
+                return;
+            }
+            if (msg.type === 'CHECKIN') {
+                const reqSlot = Number(msg.preferredSlot);
+                const devId = msg.deviceId || ('anon_' + Math.random().toString(36).slice(2, 8));
+
+                // 이미 다른 참가자(기기)가 사용 중인 번호인지 엄격히 검증
+                if (reqSlot >= 1 && reqSlot <= CHALLENGER_COUNT) {
+                    const currentOwner = roomData.slotOwners[reqSlot];
+                    if (roomData.attendedSlots[reqSlot] && currentOwner !== devId) {
+                        // 중복 사용 차단 응답 전송
+                        sendDirectClientEvent({
+                            type: 'CHECKIN_REJECTED',
+                            deviceId: devId,
+                            slot: reqSlot,
+                            attendedSlots: roomData.attendedSlots,
+                            slotNames: roomData.slotNames,
+                            slotOwners: roomData.slotOwners
+                        });
+                        return;
+                    }
+                }
+
+                const slot = assignSlotForDevice(devId, reqSlot);
+                if (slot) {
+                    roomData.attendedSlots[slot] = true;
+                    roomData.slotOwners[slot] = devId;
+                    if (msg.name) roomData.slotNames[slot] = msg.name.slice(0, 10);
+                    renderAll();
+                    sendDirectClientEvent({
+                        type: 'CHECKIN_ACCEPTED',
+                        deviceId: devId,
+                        slot
+                    });
+                    broadcastRoomState();
+                } else {
+                    sendDirectClientEvent({
+                        type: 'CHECKIN_REJECTED',
+                        deviceId: devId,
+                        slot: reqSlot,
+                        attendedSlots: roomData.attendedSlots,
+                        slotNames: roomData.slotNames,
+                        slotOwners: roomData.slotOwners
+                    });
+                }
+            } else if (msg.type === 'PROGRESS' || msg.type === 'FINAL_SUBMIT') {
+                const slot = Number(msg.slot);
+                const currentOwner = roomData.slotOwners[slot];
+                // 다른 기기가 남의 번호로 답안을 덮어쓰려는 경우 차단
+                if (roomData.attendedSlots[slot] && msg.deviceId && currentOwner !== msg.deviceId) {
+                    return;
+                }
+                if (msg.deviceId && !currentOwner) {
+                    roomData.slotOwners[slot] = msg.deviceId;
+                }
+                handleParticipantProgress(slot, msg.answers, msg.type === 'FINAL_SUBMIT', msg.name);
+                broadcastRoomState();
+            }
+        }
+
+        function assignSlotForDevice(deviceId, preferredSlot) {
+            if (preferredSlot >= 1 && preferredSlot <= CHALLENGER_COUNT) {
+                const owner = roomData.slotOwners[preferredSlot];
+                if (!roomData.attendedSlots[preferredSlot] || owner === deviceId) {
+                    roomData.assignedUsers[deviceId] = preferredSlot;
+                    roomData.slotOwners[preferredSlot] = deviceId;
+                    return preferredSlot;
+                }
+            }
+            if (roomData.assignedUsers[deviceId]) return roomData.assignedUsers[deviceId];
+            for (let s = 1; s <= CHALLENGER_COUNT; s++) {
+                if (!roomData.attendedSlots[s]) {
+                    roomData.assignedUsers[deviceId] = s;
+                    roomData.slotOwners[s] = deviceId;
+                    return s;
+                }
+            }
+            return null;
+        }
+
+        function requestReleaseSlot(slotNum) {
+            openConfirmModal(
+                `${slotNum}번 참가자 잠금 해제`,
+                `${getChallengerName(slotNum)}의 사용 잠금 및 제출 기록을 초기화하고 빈 번호로 되돌릴까요?`,
+                () => {
+                    const prevOwner = roomData.slotOwners[slotNum];
+                    if (prevOwner) delete roomData.assignedUsers[prevOwner];
+                    delete roomData.slotOwners[slotNum];
+                    delete roomData.attendedSlots[slotNum];
+                    delete roomData.slotNames[slotNum];
+                    delete state.submittedSlots[slotNum];
+                    delete state.answeredCountBySlot[slotNum];
+                    PUZZLE_WORDS.forEach(w => {
+                        if (state.mcSubmissions[w.id]) delete state.mcSubmissions[w.id][slotNum];
+                    });
+                    state.teamScores[slotNum - 1] = 0;
+                    state.correctCountByChallenger[slotNum - 1] = 0;
+                    renderAll();
+                    broadcastRoomState();
+                    showFeedback(`🔓 ${slotNum}번 번호의 사용 잠금을 해제했습니다.`, 'info');
+                }
+            );
+        }
+
+        // --- QR 모달 & 스마트폰 독립 HTML 생성 ---
+        function buildStandaloneMobileHtml() {
+            const wordsJson = JSON.stringify(PUZZLE_WORDS.map((w, i) => ({
+                idx: i + 1,
+                number: w.number,
+                direction: w.direction,
+                row: w.row,
+                col: w.col,
+                id: w.id,
+                tag: w.tag,
+                clue: w.clue,
+                choices: w.choices,
+                answer: w.answer
+            })));
+
+            return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>비즈테크 퀴즈쇼 - QR 참석 십자말풀이</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"><\/script></head>
+<body class="bg-slate-950 text-white min-h-screen p-3 sm:p-4 font-sans">
+<div class="max-w-md mx-auto space-y-3.5">
+  <div class="flex items-center justify-between border-b border-amber-400/30 pb-3">
+    <div><div class="text-xs text-amber-300 font-bold">비즈테크 퀴즈쇼 · 방 #${ROOM_ID}</div><h1 class="text-lg font-black">달인전 십자말풀이</h1></div>
+    <span id="conn" class="text-[11px] px-2 py-1 rounded-full bg-slate-800 text-amber-300 font-bold">연결 중...</span>
+  </div>
+  <div id="step1" class="p-5 rounded-2xl bg-slate-900 border border-amber-400/40 space-y-3 text-center">
+    <div class="text-sm font-bold text-slate-200">비어 있는 참가 번호(1~25)를 선택해 주세요</div>
+    <div id="slotGrid" class="grid grid-cols-7 gap-1.5"></div>
+    <div id="pickedSlotText" class="text-sm font-black text-amber-300">선택된 번호: 1번 참가자</div>
+    <div id="slotWarn" class="hidden text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl p-2"></div>
+    <input id="nameInp" maxlength="10" placeholder="이름 입력 (선택)" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-center font-bold"/>
+    <button id="checkinBtn" onclick="doCheckin()" class="w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-black text-base disabled:opacity-40 disabled:cursor-not-allowed">✅ QR 참석 확인하고 십자말풀이 시작</button>
+    <div class="text-[11px] text-slate-400">🔒 이미 다른 참가자가 사용 중인 번호는 잠겨서 선택할 수 없습니다.</div>
+  </div>
+  <div id="step2" class="hidden space-y-3">
+    <div class="p-3 rounded-2xl bg-slate-900 border border-amber-400/35">
+      <div class="flex justify-between text-xs font-bold mb-2"><span id="who" class="text-amber-300"></span><span id="prog" class="text-emerald-300">0 / 20 선택</span></div>
+      <div id="mGrid" style="grid-template-columns: repeat(11, minmax(0, 1fr));" class="grid gap-0.5 aspect-square w-full max-w-[350px] mx-auto p-1.5 bg-slate-950 rounded-xl border border-amber-400/30"></div>
+      <div id="nav" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 mt-2.5"></div>
+    </div>
+    <div class="p-4 rounded-2xl bg-slate-900 border border-amber-400/40 space-y-3">
+      <div class="flex justify-between text-xs"><span id="qBadge" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-black"></span><span id="qTag" class="text-indigo-300 font-bold"></span></div>
+      <div id="qText" class="text-sm font-bold leading-relaxed"></div>
+      <div id="opts" class="space-y-2"></div>
+    </div>
+    <div class="flex justify-between gap-2">
+      <button onclick="move(-1)" class="px-4 py-2.5 rounded-xl bg-slate-800 text-xs font-black">← 이전</button>
+      <button onclick="move(1)" class="px-4 py-2.5 rounded-xl bg-slate-800 text-amber-300 text-xs font-black">다음 →</button>
+    </div>
+    <button id="subBtn" onclick="submitAll()" class="w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-black">🏁 최종 답안 제출하기</button>
+    <div id="resBox" class="hidden p-4 rounded-2xl bg-emerald-950/70 border border-emerald-400 text-center">
+      <div class="text-xs font-bold text-emerald-300">제출 완료!</div>
+      <div id="resScore" class="text-2xl font-black text-amber-300 mt-1"></div>
+    </div>
+  </div>
+</div>
+<script>
+const WORDS=${wordsJson};
+const NUMS=['①','②','③','④','⑤'];
+const THEME='비즈테크';
+const GSIZE=11;
+const gridMeta=Array.from({length:GSIZE},()=>Array(GSIZE).fill(null));
+for(let i=0;i<THEME.length;i++){
+  gridMeta[0][1+i]={char:THEME[i],isTheme:true,wordIdxs:[],nums:[]};
+}
+WORDS.forEach((w,wi)=>{
+  for(let i=0;i<w.answer.length;i++){
+    const r=w.direction==='down'?w.row+i:w.row;
+    const c=w.direction==='across'?w.col+i:w.col;
+    if(!gridMeta[r][c]) gridMeta[r][c]={char:w.answer[i],isTheme:false,wordIdxs:[],nums:[]};
+    if(!gridMeta[r][c].wordIdxs.includes(wi)) gridMeta[r][c].wordIdxs.push(wi);
+    if(i===0 && !gridMeta[r][c].nums.includes(w.number)) gridMeta[r][c].nums.push(w.number);
+  }
+});
+let myDevId='';
+try{
+  // 탭/기기마다 고유 ID를 부여해 같은 브라우저에서 여러 탭으로 테스트해도 서로 다른 참가자로 인식
+  myDevId=sessionStorage.getItem('biztech_dev_${ROOM_ID}')||('m_'+Math.random().toString(36).slice(2,10));
+  sessionStorage.setItem('biztech_dev_${ROOM_ID}',myDevId);
+}catch(e){myDevId='m_'+Math.random().toString(36).slice(2,10);}
+let slot=null, name='', cur=0, ans={}, done=false, checkedIn=false, client=null, bc=null;
+let occupiedSlots={}, slotOwners={}, slotNames={};
+function isSlotTaken(i){
+  return !!occupiedSlots[i] && slotOwners[i]!==myDevId;
+}
+function refreshSlotOptions(){
+  const grid=document.getElementById('slotGrid');
+  grid.innerHTML='';
+  let firstFree=null;
+  for(let i=1;i<=25;i++){
+    if(!isSlotTaken(i) && firstFree===null) firstFree=i;
+  }
+  if(slot===null || isSlotTaken(slot)) slot=firstFree;
+  for(let i=1;i<=25;i++){
+    const taken=isSlotTaken(i);
+    const b=document.createElement('button');
+    b.type='button';
+    b.disabled=taken;
+    b.textContent=taken?('🔒'+i):String(i);
+    b.title=taken?(i+'번 사용 중'+(slotNames[i]?(' - '+slotNames[i]):'')):(i+'번 선택 가능');
+    b.className='py-2 rounded-lg text-xs font-black border transition '+(
+      taken
+        ? 'bg-slate-950 text-slate-600 border-slate-800 cursor-not-allowed opacity-60'
+        : (slot===i
+            ? 'bg-amber-400 text-slate-950 border-amber-300 ring-2 ring-white'
+            : 'bg-slate-800 text-slate-200 border-slate-700 hover:border-amber-400')
+    );
+    if(!taken){
+      b.onclick=()=>{
+        slot=i;
+        document.getElementById('slotWarn').classList.add('hidden');
+        refreshSlotOptions();
+      };
+    }
+    grid.appendChild(b);
+  }
+  const btn=document.getElementById('checkinBtn');
+  const warn=document.getElementById('slotWarn');
+  const pickedText=document.getElementById('pickedSlotText');
+  if(firstFree===null){
+    pickedText.textContent='🚫 선택 가능한 빈 번호가 없습니다';
+    btn.disabled=true;
+    btn.textContent='🚫 정원이 모두 마감되었습니다';
+    warn.textContent='현재 1~25번 모든 번호가 사용 중입니다.';
+    warn.classList.remove('hidden');
+  }else{
+    pickedText.textContent='선택된 번호: '+slot+'번 참가자';
+    btn.disabled=false;
+    btn.textContent='✅ '+slot+'번으로 QR 참석 확인하고 시작';
+  }
+}
+refreshSlotOptions();
+function handleHostEvent(msg){
+  if(!msg||!msg.type)return;
+  if(msg.type==='ROOM_STATE'){
+    occupiedSlots=msg.attendedSlots||{};
+    slotOwners=msg.slotOwners||{};
+    slotNames=msg.slotNames||{};
+    if(!checkedIn) refreshSlotOptions();
+  }else if(msg.type==='CHECKIN_REJECTED' && msg.deviceId===myDevId){
+    occupiedSlots=msg.attendedSlots||occupiedSlots;
+    slotOwners=msg.slotOwners||slotOwners;
+    slotNames=msg.slotNames||slotNames;
+    checkedIn=false;
+    document.getElementById('step2').classList.add('hidden');
+    document.getElementById('step1').classList.remove('hidden');
+    const warn=document.getElementById('slotWarn');
+    warn.textContent='⚠️ '+msg.slot+'번은 이미 다른 참가자가 사용 중입니다. 비어 있는 다른 번호를 선택해 주세요!';
+    warn.classList.remove('hidden');
+    refreshSlotOptions();
+  }
+}
+try{
+  if('BroadcastChannel' in window){
+    bc=new BroadcastChannel('biztech_room_${ROOM_ID}');
+    bc.onmessage=(ev)=>handleHostEvent(ev.data);
+    bc.postMessage({type:'REQUEST_STATE',deviceId:myDevId});
+  }
+}catch(e){}
+try{
+  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:myDevId+'_'+Math.random().toString(16).slice(2,6)});
+  client.on('connect',()=>{
+    document.getElementById('conn').textContent='🟢 실시간 연결됨';
+    client.subscribe('${MQTT_TOPIC_BASE}/to_clients',()=>{
+      client.publish('${MQTT_TOPIC_BASE}/to_host',JSON.stringify({type:'REQUEST_STATE',deviceId:myDevId}));
+    });
+  });
+  client.on('message',(topic,payload)=>{
+    try{ handleHostEvent(JSON.parse(payload.toString())); }catch(e){}
+  });
+}catch(e){document.getElementById('conn').textContent='오프라인';}
+function pub(obj){
+  if(bc){try{bc.postMessage(obj);}catch(e){}}
+  if(client&&client.connected)client.publish('${MQTT_TOPIC_BASE}/to_host',JSON.stringify(obj));
+}
+function doCheckin(){
+  if(!slot || isSlotTaken(slot)){
+    const warn=document.getElementById('slotWarn');
+    warn.textContent='⚠️ 이미 다른 참가자가 사용 중인 번호입니다. 빈 번호를 선택해 주세요.';
+    warn.classList.remove('hidden');
+    refreshSlotOptions();
+    return;
+  }
+  document.getElementById('slotWarn').classList.add('hidden');
+  name=document.getElementById('nameInp').value.trim();
+  checkedIn=true;
+  occupiedSlots[slot]=true;
+  slotOwners[slot]=myDevId;
+  document.getElementById('step1').classList.add('hidden');
+  document.getElementById('step2').classList.remove('hidden');
+  document.getElementById('who').textContent=name?(slot+'번 '+name):(slot+'번 참가자');
+  pub({type:'CHECKIN',deviceId:myDevId,preferredSlot:slot,name});
+  render();
+}
+function getCellChar(r,c,meta){
+  if(meta.isTheme) return meta.char;
+  const order=[cur,...meta.wordIdxs.filter(i=>i!==cur)];
+  for(const wi of order){
+    if(!meta.wordIdxs.includes(wi)) continue;
+    const w=WORDS[wi];
+    if(ans[w.id]!==undefined){
+      const picked=w.choices[ans[w.id]];
+      const offset=w.direction==='down'?(r-w.row):(c-w.col);
+      if(picked&&picked[offset]) return picked[offset];
+    }
+  }
+  return '';
+}
+function renderGrid(){
+  const g=document.getElementById('mGrid'); g.innerHTML='';
+  const cw=WORDS[cur];
+  const activeSet=new Set();
+  for(let i=0;i<cw.answer.length;i++){
+    const r=cw.direction==='down'?cw.row+i:cw.row;
+    const c=cw.direction==='across'?cw.col+i:cw.col;
+    activeSet.add(r+','+c);
+  }
+  for(let r=0;r<GSIZE;r++){
+    for(let c=0;c<GSIZE;c++){
+      const meta=gridMeta[r][c];
+      const d=document.createElement('div');
+      if(!meta){
+        d.className='rounded bg-slate-900/60 border border-slate-800/40';
+        g.appendChild(d); continue;
+      }
+      const ch=getCellChar(r,c,meta);
+      const isAct=activeSet.has(r+','+c);
+      let cls='relative rounded flex items-center justify-center cursor-pointer select-none font-black text-[10px] sm:text-xs border transition ';
+      if(meta.isTheme){
+        cls+='bg-amber-200 text-amber-950 border-amber-500';
+      }else if(done){
+        if(ch===meta.char) cls+='bg-emerald-700 text-emerald-100 border-emerald-400';
+        else cls+='bg-rose-900/80 text-rose-200 border-rose-400';
+      }else if(isAct){
+        cls+='bg-amber-300 text-slate-950 border-amber-500 ring-1 ring-amber-200';
+      }else if(ch){
+        cls+='bg-indigo-900 text-amber-200 border-indigo-400';
+      }else{
+        cls+='bg-slate-100 text-slate-900 border-slate-400';
+      }
+      d.className=cls;
+      d.onclick=()=>{
+        if(meta.wordIdxs.length===0) return;
+        if(meta.wordIdxs.length>1&&meta.wordIdxs.includes(cur)){
+          const ni=(meta.wordIdxs.indexOf(cur)+1)%meta.wordIdxs.length;
+          cur=meta.wordIdxs[ni];
+        }else{
+          cur=meta.wordIdxs[0];
+        }
+        render();
+      };
+      if(meta.nums.length>0){
+        const ns=document.createElement('span');
+        ns.className='absolute top-0 left-0.5 text-[7px] leading-none font-black '+(ch&&!meta.isTheme&&!isAct?'text-amber-300':'text-slate-600');
+        ns.textContent=meta.nums.join('/');
+        d.appendChild(ns);
+      }
+      const ts=document.createElement('span');
+      ts.textContent=ch||(done?meta.char:'');
+      d.appendChild(ts);
+      g.appendChild(d);
+    }
+  }
+}
+function render(){
+  renderGrid();
+  const w=WORDS[cur];
+  document.getElementById('prog').textContent=Object.keys(ans).length+' / '+WORDS.length+' 선택';
+  document.getElementById('qBadge').textContent=(w.direction==='across'?'가로 ':'세로 ')+w.number+'번 ('+w.answer.length+'글자)';
+  document.getElementById('qTag').textContent=w.tag;
+  document.getElementById('qText').textContent=w.clue;
+  const nav=document.getElementById('nav'); nav.innerHTML='';
+  WORDS.forEach((x,i)=>{
+    const b=document.createElement('button');
+    b.textContent=i+1;
+    b.className='py-1.5 rounded-lg text-xs font-black '+(i===cur?'bg-amber-400 text-slate-950':ans[x.id]!==undefined?'bg-emerald-600 text-white':'bg-slate-800 text-slate-400');
+    b.onclick=()=>{cur=i;render();}; nav.appendChild(b);
+  });
+  const opts=document.getElementById('opts'); opts.innerHTML='';
+  w.choices.forEach((c,i)=>{
+    const picked=ans[w.id]===i, isAns=c===w.answer;
+    const b=document.createElement('button');
+    b.disabled=done;
+    let cls='w-full text-left p-3 rounded-xl border text-sm font-bold flex justify-between ';
+    if(done&&isAns) cls+='bg-emerald-900/70 border-emerald-400 text-emerald-200';
+    else if(done&&picked&&!isAns) cls+='bg-rose-900/70 border-rose-400 text-rose-200';
+    else if(picked) cls+='bg-amber-400/25 border-amber-400 text-amber-200';
+    else cls+='bg-slate-950 border-slate-700 text-slate-200';
+    b.className=cls;
+    b.innerHTML='<span>'+NUMS[i]+' '+c+'</span>'+(picked?'<span>✓</span>':'');
+    b.onclick=()=>{if(done)return;ans[w.id]=i;pub({type:'PROGRESS',deviceId:myDevId,slot,name,answers:ans});render();};
+    opts.appendChild(b);
+  });
+}
+function move(d){cur=Math.max(0,Math.min(WORDS.length-1,cur+d));render();}
+function submitAll(){
+  if(done)return; done=true;
+  let ok=0; WORDS.forEach(w=>{if(ans[w.id]!==undefined&&w.choices[ans[w.id]]===w.answer)ok++;});
+  pub({type:'FINAL_SUBMIT',deviceId:myDevId,slot,name,answers:ans});
+  document.getElementById('subBtn').classList.add('hidden');
+  document.getElementById('resBox').classList.remove('hidden');
+  document.getElementById('resScore').textContent=(ok*100)+'점 ('+ok+' / '+WORDS.length+' 정답)';
+  render();
+}
+<\/script></body></html>`;
+        }
+
+        async function openQrModal() {
+            const modal = document.getElementById('qr-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('qr-room-code-display').textContent = `#${ROOM_ID}`;
+            renderTeamScoreboard();
+
+            const qrImg = document.getElementById('qr-code-img');
+            const loadingBadge = document.getElementById('qr-loading-badge');
+            const urlStatus = document.getElementById('qr-url-status-text');
+
+            if (!cloudMobileUrl) {
+                const pageDir = window.location.href.split('?')[0].replace(/[^/]*$/, '');
+                const baseUrl = MOBILE_URL || (pageDir.startsWith('http') ? pageDir + 'mobile.html' : '');
+                if (baseUrl) {
+                    cloudMobileUrl = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'room=' + ROOM_ID + '&set=' + PUZZLE_SET;
+                }
+            }
+
+            if (!cloudMobileUrl) {
+                loadingBadge.classList.add('hidden');
+                qrImg.removeAttribute('src');
+                urlStatus.textContent = '⚠️ 운영자 화면을 서버 주소(http/https)로 열어야 QR이 생성됩니다.';
+                return;
+            }
+
+            loadingBadge.classList.add('hidden');
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(cloudMobileUrl)}`;
+            urlStatus.textContent = cloudMobileUrl;
+        }
+
+        function closeQrModal() {
+            const modal = document.getElementById('qr-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyParticipantLink() {
+            if (!cloudMobileUrl) return;
+            copyTextFallback(cloudMobileUrl, '🔗 QR 참석 링크를 클립보드에 복사했습니다!');
+        }
+
+        async function downloadMobileParticipantFile() {
+            let html = null;
+            try { const r = await fetch('mobile.html'); if (r.ok) html = await r.text(); } catch (e) {}
+            if (!html) { showFeedback('⚠️ 서버 주소로 열었을 때만 mobile.html 을 저장할 수 있습니다.', 'info'); return; }
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `비즈테크_퀴즈쇼_모바일참석_방${ROOM_ID}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showFeedback('⬇️ 스마트폰/카톡 공유용 모바일 참석 HTML 파일을 저장했습니다!', 'success');
+        }
+
+        function resetOnlineSlots() {
+            roomData.assignedUsers = {};
+            roomData.attendedSlots = {};
+            roomData.slotNames = {};
+            roomData.slotOwners = {};
+            state.submittedSlots = {};
+            state.answeredCountBySlot = {};
+            state.mcSubmissions = {};
+            state.teamScores = Array(CHALLENGER_COUNT).fill(0);
+            state.correctCountByChallenger = Array(CHALLENGER_COUNT).fill(0);
+            myCheckedIn = false;
+            myMobileAnswers = {};
+            myMobileSubmitted = false;
+            renderAll();
+            broadcastRoomState();
+            showFeedback('↻ QR 참석 명단 및 점수를 초기화했습니다.', 'info');
+        }
+
+        // --- 인페이지 모바일 참가자 개별 풀이 UI (테스트 & 직접 참여) ---
+        function findFirstAvailableSlot(devId) {
+            for (let s = 1; s <= CHALLENGER_COUNT; s++) {
+                const owner = roomData.slotOwners[s];
+                if (!roomData.attendedSlots[s] || owner === devId) return s;
+            }
+            return null;
+        }
+
+        function openMobileParticipantInPage() {
+            // 매번 새 참가자 기기로 접속한 것처럼 새 ID를 발급해, 이미 참석한 번호는 🔒잠금되도록 처리
+            myDeviceId = 'dev_' + Math.random().toString(36).substring(2, 9);
+            myCheckedIn = false;
+            myCustomName = '';
+            myMobileSubmitted = false;
+            myMobileAnswers = {};
+            myMobileQuestionIdx = 0;
+            myAssignedSlot = findFirstAvailableSlot(myDeviceId);
+
+            const nameInput = document.getElementById('mobile-name-input');
+            if (nameInput) nameInput.value = '';
+
+            const screen = document.getElementById('mobile-participant-screen');
+            screen.classList.remove('hidden');
+            screen.classList.add('flex');
+            renderMobileParticipantUI();
+        }
+
+        function exitMobileParticipantView() {
+            const screen = document.getElementById('mobile-participant-screen');
+            screen.classList.add('hidden');
+            screen.classList.remove('flex');
+            renderAll();
+        }
+
+        function confirmMobileAttendance() {
+            const nameInput = document.getElementById('mobile-name-input');
+            myCustomName = nameInput ? nameInput.value.trim().slice(0, 10) : '';
+            if (!myAssignedSlot) myAssignedSlot = findFirstAvailableSlot(myDeviceId);
+            if (!myAssignedSlot) return;
+
+            const owner = roomData.slotOwners[myAssignedSlot];
+            if (roomData.attendedSlots[myAssignedSlot] && owner !== myDeviceId) {
+                const warn = document.getElementById('mobile-checkin-warn');
+                if (warn) {
+                    warn.textContent = `🔒 ${myAssignedSlot}번은 이미 다른 참가자가 사용 중입니다. 빈 번호를 선택해 주세요.`;
+                    warn.classList.remove('hidden');
+                }
+                myAssignedSlot = findFirstAvailableSlot(myDeviceId);
+                renderMobileParticipantUI();
+                return;
+            }
+
+            myCheckedIn = true;
+            roomData.attendedSlots[myAssignedSlot] = true;
+            roomData.slotOwners[myAssignedSlot] = myDeviceId;
+            if (myCustomName) roomData.slotNames[myAssignedSlot] = myCustomName;
+            playTone('correct');
+            renderMobileParticipantUI();
+            renderAll();
+            broadcastRoomState();
+        }
+
+        function switchMobileSlot(slotNum) {
+            const owner = roomData.slotOwners[slotNum];
+            // 이미 참석(사용) 중인 번호는 절대 선택 불가
+            if (roomData.attendedSlots[slotNum] && owner !== myDeviceId) {
+                return;
+            }
+            // 이미 현재 번호로 참석 완료한 상태에서 다른 빈 번호를 누르면 '새 참가자'로 전환 (기존 번호는 잠금 유지)
+            if (myCheckedIn && slotNum !== myAssignedSlot) {
+                myDeviceId = 'dev_' + Math.random().toString(36).substring(2, 9);
+                myCheckedIn = false;
+                myCustomName = '';
+                myMobileSubmitted = false;
+                myMobileAnswers = {};
+                myMobileQuestionIdx = 0;
+            }
+            myAssignedSlot = slotNum;
+            const nameInput = document.getElementById('mobile-name-input');
+            if (nameInput) nameInput.value = myCustomName;
+            renderMobileParticipantUI();
+        }
+
+        function stepMobileQuestion(delta) {
+            myMobileQuestionIdx = Math.max(0, Math.min(PUZZLE_WORDS.length - 1, myMobileQuestionIdx + delta));
+            renderMobileParticipantUI();
+        }
+
+        function selectMobileOption(wordId, choiceIdx) {
+            if (myMobileSubmitted || !state.individualQuizOpen) return;
+            myMobileAnswers[wordId] = choiceIdx;
+            handleParticipantProgress(myAssignedSlot, myMobileAnswers, false, myCustomName);
+            renderMobileParticipantUI();
+        }
+
+        function submitMobileIndividualAll() {
+            if (myMobileSubmitted) return;
+            myMobileSubmitted = true;
+            handleParticipantProgress(myAssignedSlot, myMobileAnswers, true, myCustomName);
+            renderMobileParticipantUI();
+        }
+
+        function renderMobileCrosswordGrid() {
+            const container = document.getElementById('mobile-crossword-grid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const activeWord = PUZZLE_WORDS[myMobileQuestionIdx];
+            const activeCoords = new Set(getWordCells(activeWord).map(p => `${p.row},${p.col}`));
+            const showResult = myMobileSubmitted || !state.individualQuizOpen;
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = state.grid[r][c];
+                    const div = document.createElement('div');
+                    if (!cell) {
+                        div.className = 'rounded bg-slate-900/60 border border-slate-800/40';
+                        container.appendChild(div);
+                        continue;
+                    }
+
+                    // 참가자가 선택한 보기의 글자 계산
+                    let pickedChar = '';
+                    if (cell.isTheme) {
+                        pickedChar = cell.char;
+                    } else {
+                        const wordIdsOrdered = [activeWord.id, ...cell.wordIds.filter(id => id !== activeWord.id)];
+                        for (const wId of wordIdsOrdered) {
+                            if (!cell.wordIds.includes(wId)) continue;
+                            const wObj = PUZZLE_WORDS.find(w => w.id === wId);
+                            if (wObj && myMobileAnswers[wId] !== undefined) {
+                                const choiceText = pickedText(wObj, myMobileAnswers[wId]);
+                                const offset = wObj.direction === 'down' ? (r - wObj.row) : (c - wObj.col);
+                                if (choiceText && choiceText[offset]) {
+                                    pickedChar = choiceText[offset];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    const isAct = activeCoords.has(`${r},${c}`);
+                    let cls = 'relative rounded flex items-center justify-center cursor-pointer select-none font-black text-[10px] sm:text-xs border transition ';
+                    if (cell.isTheme) {
+                        cls += 'bg-amber-200 text-amber-950 border-amber-500';
+                    } else if (showResult) {
+                        if (pickedChar === cell.char) cls += 'bg-emerald-700 text-emerald-100 border-emerald-400';
+                        else cls += 'bg-rose-900/80 text-rose-200 border-rose-400';
+                    } else if (isAct) {
+                        cls += 'bg-amber-300 text-slate-950 border-amber-500 ring-1 ring-amber-200';
+                    } else if (pickedChar) {
+                        cls += 'bg-indigo-900 text-amber-200 border-indigo-400';
+                    } else {
+                        cls += 'bg-slate-100 text-slate-900 border-slate-400';
+                    }
+
+                    div.className = cls;
+                    div.onclick = () => {
+                        if (cell.wordIds.length === 0) return;
+                        let targetWordId = cell.wordIds[0];
+                        if (cell.wordIds.length > 1 && cell.wordIds.includes(activeWord.id)) {
+                            const nextIdx = (cell.wordIds.indexOf(activeWord.id) + 1) % cell.wordIds.length;
+                            targetWordId = cell.wordIds[nextIdx];
+                        }
+                        const foundIdx = PUZZLE_WORDS.findIndex(w => w.id === targetWordId);
+                        if (foundIdx >= 0) {
+                            myMobileQuestionIdx = foundIdx;
+                            renderMobileParticipantUI();
+                        }
+                    };
+
+                    if (cell.numbers.length > 0) {
+                        const ns = document.createElement('span');
+                        ns.className = `absolute top-0 left-0.5 text-[7px] leading-none font-black ${pickedChar && !cell.isTheme && !isAct ? 'text-amber-300' : 'text-slate-600'}`;
+                        ns.textContent = cell.numbers.join('/');
+                        div.appendChild(ns);
+                    }
+
+                    const ts = document.createElement('span');
+                    ts.textContent = pickedChar || (showResult ? cell.char : '');
+                    div.appendChild(ts);
+                    container.appendChild(div);
+                }
+            }
+        }
+
+        function renderMobileParticipantUI() {
+            const slot = myAssignedSlot;
+            const score = slot ? (state.teamScores[slot - 1] || 0) : 0;
+            const correct = slot ? (state.correctCountByChallenger[slot - 1] || 0) : 0;
+
+            document.getElementById('mobile-my-number').textContent = slot ? getChallengerName(slot) : '정원 마감 ';
+            document.getElementById('mobile-my-score-badge').textContent = `누적 ${score}점`;
+
+            const badge = document.getElementById('mobile-attendance-badge');
+            const msg = document.getElementById('mobile-status-message');
+            const checkinArea = document.getElementById('mobile-checkin-area');
+            const checkinBtn = document.getElementById('mobile-checkin-btn');
+            const checkinWarn = document.getElementById('mobile-checkin-warn');
+            const mcArea = document.getElementById('mobile-mc-area');
+
+            if (!myCheckedIn) {
+                badge.textContent = slot ? 'QR 참석 확인 대기 중' : '🚫 정원 마감';
+                msg.textContent = slot
+                    ? `아래 버튼을 눌러 QR 참석 확인을 완료하면 ${PUZZLE_WORDS.length}개 문제가 열립니다.`
+                    : '현재 1~25번 모든 번호가 사용 중입니다. 사회자 화면에서 잠금을 해제해 주세요.';
+                checkinArea.classList.remove('hidden');
+                mcArea.classList.add('hidden');
+                if (checkinBtn) {
+                    checkinBtn.disabled = !slot;
+                    checkinBtn.textContent = slot
+                        ? `✅ ${slot}번으로 QR 참석 확인하고 ${PUZZLE_WORDS.length}문제 시작하기`
+                        : '🚫 정원이 모두 마감되었습니다';
+                }
+                if (checkinWarn && slot) checkinWarn.classList.add('hidden');
+            } else {
+                badge.textContent = myMobileSubmitted ? '🏁 최종 제출 완료' : '🟢 QR 참석 확인 완료 · 개별 풀이 중';
+                msg.textContent = myMobileSubmitted
+                    ? `${PUZZLE_WORDS.length}개 문제 제출이 완료되었습니다! 아래에서 정답을 확인해 보세요.`
+                    : `1~${PUZZLE_WORDS.length}번 문제를 자유롭게 선택해 모두 푼 뒤 최종 제출 버튼을 눌러주세요!`;
+                checkinArea.classList.add('hidden');
+                mcArea.classList.remove('hidden');
+
+                const word = PUZZLE_WORDS[myMobileQuestionIdx];
+                const answeredCount = Object.keys(myMobileAnswers).length;
+                document.getElementById('mobile-progress-text').textContent = `선택: ${answeredCount} / ${PUZZLE_WORDS.length}`;
+                document.getElementById('mobile-q-badge').textContent = `${word.direction === 'across' ? '가로' : '세로'} ${word.number}번 (${word.answer.length}글자)`;
+                document.getElementById('mobile-q-tag').textContent = word.tag;
+                document.getElementById('mobile-mc-question-box').textContent = word.clue;
+
+                // 모바일 9x9 십자말풀이 퍼즐판 렌더링
+                renderMobileCrosswordGrid();
+
+                // 1~11번 네비게이션
+                const nav = document.getElementById('mobile-q-nav');
+                nav.innerHTML = '';
+                PUZZLE_WORDS.forEach((w, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = idx + 1;
+                    const isCur = idx === myMobileQuestionIdx;
+                    const hasAns = myMobileAnswers[w.id] !== undefined;
+                    btn.className = `py-1.5 rounded-lg text-xs font-black transition ${
+                        isCur
+                            ? 'bg-amber-400 text-slate-950 ring-2 ring-white'
+                            : hasAns
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                    }`;
+                    btn.onclick = () => {
+                        myMobileQuestionIdx = idx;
+                        renderMobileParticipantUI();
+                    };
+                    nav.appendChild(btn);
+                });
+
+                // 5지선다 옵션
+                const optsBox = document.getElementById('mobile-mc-options');
+                optsBox.innerHTML = '';
+                if (word.type === 'text') {
+                    const showRes = myMobileSubmitted || !state.individualQuizOpen;
+                    const cur = myMobileAnswers[word.id] || '';
+                    const ok = isCorrectPick(word, cur);
+                    optsBox.innerHTML = `<input id="mobile-text-answer" maxlength="${word.answer.length}" placeholder="정답 ${word.answer.length}글자 입력" ${showRes ? 'disabled' : ''}
+                        class="w-full p-3 rounded-xl bg-slate-950/80 border ${showRes ? (ok ? 'border-emerald-400' : 'border-rose-400') : 'border-amber-400/60'} text-center text-base font-black text-amber-100" />
+                        ${showRes ? `<div class="text-xs font-black text-center mt-1 ${ok ? 'text-emerald-300' : 'text-rose-300'}">정답: ${word.answer}</div>` : ''}`;
+                    const inp = document.getElementById('mobile-text-answer');
+                    inp.value = cur;
+                    inp.oninput = () => {
+                        if (myMobileSubmitted || !state.individualQuizOpen) return;
+                        const v = normAns(inp.value);
+                        if (v) myMobileAnswers[word.id] = v; else delete myMobileAnswers[word.id];
+                        handleParticipantProgress(myAssignedSlot, myMobileAnswers, false, myCustomName);
+                        renderMobileCrosswordGrid();
+                    };
+                    inp.onchange = () => renderMobileParticipantUI();
+                } else
+                word.choices.forEach((choiceText, idx) => {
+                    const isPicked = myMobileAnswers[word.id] === idx;
+                    const isCorrect = choiceText === word.answer;
+                    const showResult = myMobileSubmitted || !state.individualQuizOpen;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.disabled = showResult;
+
+                    let cls = 'w-full text-left p-3 rounded-xl border text-sm font-bold flex items-center justify-between transition ';
+                    if (showResult && isCorrect) {
+                        cls += 'bg-emerald-950/75 border-emerald-400 text-emerald-200';
+                    } else if (showResult && isPicked && !isCorrect) {
+                        cls += 'bg-rose-950/75 border-rose-400 text-rose-200';
+                    } else if (isPicked) {
+                        cls += 'bg-amber-400/25 border-amber-400 text-amber-200';
+                    } else {
+                        cls += 'bg-slate-950/80 border-slate-700 hover:border-amber-400/60 text-slate-100';
+                    }
+
+                    btn.className = cls;
+                    btn.innerHTML = `
+                        <span><span class="text-amber-300 font-black mr-1.5">${CIRCLED_NUMS[idx]}</span>${choiceText}</span>
+                        <span class="text-xs font-black">${showResult && isCorrect ? '정답 ✓' : isPicked ? '선택됨' : ''}</span>
+                    `;
+                    btn.onclick = () => selectMobileOption(word.id, idx);
+                    optsBox.appendChild(btn);
+                });
+
+                document.getElementById('mobile-prev-btn').disabled = myMobileQuestionIdx === 0;
+                document.getElementById('mobile-next-btn').disabled = myMobileQuestionIdx === PUZZLE_WORDS.length - 1;
+
+                const submitBtn = document.getElementById('mobile-final-submit-btn');
+                const resCard = document.getElementById('mobile-result-card');
+                if (myMobileSubmitted) {
+                    submitBtn.classList.add('hidden');
+                    resCard.classList.remove('hidden');
+                    document.getElementById('mobile-result-score').textContent = `${score}점 (${correct} / ${PUZZLE_WORDS.length} 정답)`;
+                } else {
+                    submitBtn.classList.remove('hidden');
+                    resCard.classList.add('hidden');
+                }
+            }
+
+            // 하단 1~25번 번호 선택기
+            const selector = document.getElementById('mobile-slot-selector');
+            selector.innerHTML = '';
+            for (let s = 1; s <= CHALLENGER_COUNT; s++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = s === slot;
+                const submitted = !!state.submittedSlots[s];
+                const owner = roomData.slotOwners[s];
+                const lockedByOther = !!roomData.attendedSlots[s] && owner !== myDeviceId;
+
+                btn.disabled = lockedByOther;
+                btn.textContent = lockedByOther ? `🔒${s}번` : `${s}번`;
+                btn.className = `px-2 py-1 rounded-lg text-[11px] font-black transition ${
+                    lockedByOther
+                        ? 'bg-slate-950 text-slate-600 border border-slate-800 cursor-not-allowed opacity-60'
+                        : active
+                            ? 'bg-amber-400 text-slate-950'
+                            : submitted
+                                ? 'bg-emerald-700/70 text-emerald-100'
+                                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`;
+                if (!lockedByOther) {
+                    btn.onclick = () => switchMobileSlot(s);
+                }
+                selector.appendChild(btn);
+            }
+        }
+
+        // --- 초기화 ---
+        window.onload = function () {
+            state = createInitialState();
+            restoreSnapshot();
+
+            const confirmOkBtn = document.getElementById('confirm-ok-btn');
+            if (confirmOkBtn) {
+                confirmOkBtn.onclick = () => {
+                    const fn = pendingConfirmAction;
+                    closeConfirmModal();
+                    if (typeof fn === 'function') fn();
+                };
+            }
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+            }
+
+            renderAll();
+            initRealtimeSync();
+
+            // URL에 ?mobile=1 파라미터가 있으면 바로 모바일 참석 화면으로 전환
+            if (urlParams.get('mobile') === '1') {
+                openMobileParticipantInPage();
+            }
+        };
+    </script>
+</body>
+</html>
