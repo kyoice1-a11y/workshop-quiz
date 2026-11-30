@@ -102,7 +102,11 @@ label{font-size:13px;color:var(--sub);font-weight:700}
 .cbtns .big{font-size:24px;padding:16px 10px}
 .csettings{display:flex;flex-direction:column;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
 .csettings label{display:flex;justify-content:space-between;align-items:center}
-#tab-celeb,#tab-body{padding:12px}
+#tab-celeb,#tab-body,#tab-speed{padding:12px}
+#tab-speed .wrap{max-width:none}
+#tab-speed #sIntro{max-width:1200px;margin:0 auto}
+#tab-speed .timer{font-size:60px;margin:6px 0}
+nav button.spare{border-style:dashed}
 #tab-celeb .wrap,#tab-body #bGame{max-width:none}
 #tab-body .wrap{max-width:none}
 #tab-body #bIntro{max-width:1200px;margin:0 auto}
@@ -128,6 +132,7 @@ label{font-size:13px;color:var(--sub);font-weight:700}
     <button data-tab="celeb">🎮 게임 2</button>
     <button data-tab="ox">🎮 게임 3</button>
     <button data-tab="quiz">🎮 게임 4</button>
+    <button data-tab="speed" class="spare">🧩 여분 게임</button>
   </nav>
 </header>
 <main>
@@ -214,6 +219,50 @@ label{font-size:13px;color:var(--sub);font-weight:700}
       <span class="chip" id="bMeta" style="position:absolute;top:14px;right:14px">제시어를 뽑아 주세요</span>
     </div>
     <div class="card cside"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">점수판</h2><button class="btn" onclick="resetScores('body')">초기화</button></div><div class="scores vert" id="bScores"></div></div>
+  </div>
+  </div>
+</div></section>
+
+<!-- ============ 여분 게임: 스피드 퀴즈 ============ -->
+<section id="tab-speed"><div class="wrap">
+  <div id="sIntro" class="intro">
+    <div class="sub">여분 게임</div>
+    <div class="title">⚡ 스피드 퀴즈</div>
+    <div class="sub" style="font-size:16px">조별로 2명씩 나와서 한 명은 말로 설명하고 한 명은 맞혀요! 제시어 단어를 그대로 말하면 안 돼요. 조별 점수는 모두 합산!</div>
+    <div class="row" style="display:none"><label style="font-size:16px">난이도 <select id="sLevelIntro"><option value="all">전체</option><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select></label></div>
+    <div class="row" style="justify-content:center;margin-top:18px"><button class="btn gold big" onclick="sDrawTopic()">🎲 주제 뽑기</button><button class="btn bad" onclick="sResetAll()">↺ 리셋</button></div>
+    <div class="topics" id="sTopics"></div>
+    <div class="row" style="justify-content:center;margin-top:26px"><button class="btn ok big" id="sStartGame" disabled onclick="if(sSelected) sChooseTopic(sSelected)" style="font-size:28px;padding:16px 48px">▶ 시작</button></div>
+  </div>
+  <div id="sGame" style="display:none">
+  <div class="cgrid">
+    <div class="card cside">
+      <label style="display:none">난이도 <select id="sLevel"><option value="all">전체</option><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select></label>
+      <select id="sCat" style="display:none"></select>
+      <div class="row" style="justify-content:center;gap:6px"><span class="chip" style="font-size:15px;color:var(--gold)" id="sTopicChip"></span><span class="chip" id="sLeft"></span></div>
+      <div class="timer" id="sTimer">3:00</div>
+      <div class="row" style="justify-content:center;gap:8px">
+        <button class="btn gold" id="sStart" onclick="sTimerToggle()" style="font-size:18px;padding:10px 16px">▶ 시작</button>
+        <button class="btn" onclick="sTimerReset()" style="font-size:18px">↺</button>
+      </div>
+      <div class="sub center" style="margin-top:12px">현재 차례 조</div>
+      <div class="row" style="justify-content:center;margin-top:6px;gap:6px" id="sTeamPick"></div>
+      <div class="cbtns">
+        <button class="btn ok big" onclick="sAnswer(true)">✅ 정답 (+1)</button>
+        <button class="btn bad big" onclick="sAnswer(false)">⏭ 패스</button>
+        <button class="btn" onclick="toggleHide('sWord')">🙈 가리기/보이기</button>
+      </div>
+      <div class="csettings">
+        <label>제한 시간(초) <input id="sSec" type="number" value="180" min="30" step="30" style="width:70px"></label>
+        <button class="btn gold" onclick="sShowIntro()">🔄 다음 순서 (주제 고르기)</button>
+      </div>
+    </div>
+    <div class="cphotowrap">
+      <span id="sPassTag" class="passtag" style="display:none">⏭ 패스했던 제시어</span>
+      <div class="word" id="sWord">🎲</div>
+      <span class="chip" id="sMeta" style="position:absolute;top:14px;right:14px">제시어를 뽑아 주세요</span>
+    </div>
+    <div class="card cside"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">점수판</h2><button class="btn" onclick="resetScores('speed')">초기화</button></div><div class="scores vert" id="sScores"></div></div>
   </div>
   </div>
 </div></section>
@@ -342,6 +391,7 @@ document.getElementById('nav').addEventListener('click', e => {
   if (b.dataset.tab === 'team') resetTeams(true);
   if (b.dataset.tab === 'body') { bPlayed = false; bResetAll(true); bShowIntro(); }
   if (b.dataset.tab === 'celeb') { cPlayed = false; cResetAll(true); cShowIntro(); }
+  if (b.dataset.tab === 'speed') { sPlayed = false; sResetAll(true); sShowIntro(); }
   if (b.dataset.tab === 'ox') { oxIdx = 0; LS.set('oxIdx', 0); oxShowIntro(); }
   LS.set('tab', b.dataset.tab);
   renderAllScores();
@@ -474,14 +524,15 @@ renderTeams();
 
 /* 게임용 조 목록 */
 function gameTeams() { return teamResult ? teamResult.map(t => t.name) : ['1조', '2조', '3조']; }
-let scores = LS.get('scores', { body: {}, celeb: {} });
+let scores = LS.get('scores', { body: {}, celeb: {} }); scores.speed = scores.speed || {};
 let bTimes = LS.get('bTimes', {}); // 게임1: 조별 20개 완료 시간(초)
 let cTimes = LS.get('cTimes', {}); // 게임2: 조별 완료 시간(초)
-const timesOf = g => g === 'body' ? bTimes : cTimes;
+let sTimes = {}; // 스피드 퀴즈는 시간 기록 표시 안 함
+const timesOf = g => g === 'body' ? bTimes : g === 'celeb' ? cTimes : {};
 const fmtTook = sec => Math.floor(sec / 60) ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec % 60}초`;
-let curTeam = LS.get('curTeam', { body: 0, celeb: 0 });
+let curTeam = LS.get('curTeam', { body: 0, celeb: 0 }); curTeam.speed = curTeam.speed || 0;
 function syncTeamsToGames() { renderAllScores(); }
-function resetScores(g) { if (!confirm('점수를 초기화할까요?')) return; scores[g] = {}; LS.set('scores', scores); if (g === 'body') { bTimes = {}; LS.set('bTimes', bTimes); } else { cTimes = {}; LS.set('cTimes', cTimes); } renderAllScores(); }
+function resetScores(g) { if (!confirm('점수를 초기화할까요?')) return; scores[g] = {}; LS.set('scores', scores); if (g === 'body') { bTimes = {}; LS.set('bTimes', bTimes); } else if (g === 'celeb') { cTimes = {}; LS.set('cTimes', cTimes); } renderAllScores(); }
 function addScore(g, team, d) { scores[g][team] = Math.max(0, (scores[g][team] || 0) + d); LS.set('scores', scores); renderAllScores(); }
 function renderScores(g, boxId, pickId) {
   const teams = gameTeams(); if (curTeam[g] >= teams.length) curTeam[g] = 0;
@@ -496,7 +547,7 @@ function renderScores(g, boxId, pickId) {
   const pick = document.getElementById(pickId); pick.innerHTML = '';
   teams.forEach((t, i) => { const b = document.createElement('button'); b.className = 'btn' + (i === curTeam[g] ? ' gold' : ''); b.textContent = t; b.onclick = () => { curTeam[g] = i; LS.set('curTeam', curTeam); renderAllScores(); }; pick.appendChild(b); });
 }
-function renderAllScores() { renderScores('body', 'bScores', 'bTeamPick'); renderScores('celeb', 'cScores', 'cTeamPick'); }
+function renderAllScores() { renderScores('body', 'bScores', 'bTeamPick'); renderScores('celeb', 'cScores', 'cTeamPick'); if (document.getElementById('sScores')) renderScores('speed', 'sScores', 'sTeamPick'); }
 
 /* 공통 타이머 */
 function makeTimer(elId, btnId, secInputId, onEnd) {
@@ -661,6 +712,165 @@ bRenderTopics(); bSelectTopic(null);
 let bPlayed = false;
 function bTimerToggle() { const starting = !bT.run; if (starting) bPlayed = true; bT.toggle(); if (starting && !bCur && !bEnded) bNext(); } function bTimerReset() { bT.reset(); }
 bUpdateLeft();
+
+/* ---------- 여분 게임: 스피드 퀴즈 (게임 1 구조 재사용) ---------- */
+// [제시어, 난이도(1쉬움 2보통 3어려움), 주제]
+const SPEED_WORDS = [
+ ['냉장고',2,'생활용품'],['전자레인지',2,'생활용품'],['세탁기',2,'생활용품'],['우산',2,'생활용품'],['칫솔',2,'생활용품'],['손톱깎이',2,'생활용품'],
+ ['리모컨',2,'생활용품'],['선풍기',2,'생활용품'],['가습기',2,'생활용품'],['머리빗',2,'생활용품'],['옷걸이',2,'생활용품'],['돋보기',2,'생활용품'],
+ ['지우개',2,'생활용품'],['스테이플러',2,'생활용품'],['체온계',2,'생활용품'],['주전자',2,'생활용품'],['프라이팬',2,'생활용품'],['빨대',2,'생활용품'],
+ ['휴지통',2,'생활용품'],['베개',2,'생활용품'],['이쑤시개',2,'생활용품'],['멀티탭',2,'생활용품'],['형광펜',2,'생활용품'],['줄자',2,'생활용품'],
+ ['소화기',2,'생활용품'],['불고기',2,'음식'],['잡채',2,'음식'],['순대',2,'음식'],['삼계탕',2,'음식'],['마카롱',2,'음식'],
+ ['크루아상',2,'음식'],['탕수육',2,'음식'],['짬뽕',2,'음식'],['부대찌개',2,'음식'],['막걸리',2,'음식'],['식혜',2,'음식'],
+ ['호떡',2,'음식'],['김치찌개',2,'음식'],['된장찌개',2,'음식'],['감자탕',2,'음식'],['닭갈비',2,'음식'],['족발',2,'음식'],
+ ['보쌈',2,'음식'],['와플',2,'음식'],['티라미수',2,'음식'],['라볶이',2,'음식'],['송편',2,'음식'],['팥빙수',2,'음식'],
+ ['쌀국수',2,'음식'],['마라탕',2,'음식'],['프랑스',2,'나라·도시'],['이집트',2,'나라·도시'],['브라질',2,'나라·도시'],['호주',2,'나라·도시'],
+ ['캐나다',2,'나라·도시'],['스위스',2,'나라·도시'],['인도',2,'나라·도시'],['멕시코',2,'나라·도시'],['스페인',2,'나라·도시'],['이탈리아',2,'나라·도시'],
+ ['뉴욕',2,'나라·도시'],['파리',2,'나라·도시'],['런던',2,'나라·도시'],['도쿄',2,'나라·도시'],['베이징',2,'나라·도시'],['하와이',2,'나라·도시'],
+ ['제주도',2,'나라·도시'],['부산',2,'나라·도시'],['경주',2,'나라·도시'],['독도',2,'나라·도시'],['몰디브',2,'나라·도시'],['라스베이거스',2,'나라·도시'],
+ ['싱가포르',2,'나라·도시'],['베트남',2,'나라·도시'],['그리스',2,'나라·도시'],['병원',2,'장소'],['은행',2,'장소'],['우체국',2,'장소'],
+ ['도서관',2,'장소'],['편의점',2,'장소'],['찜질방',2,'장소'],['놀이공원',2,'장소'],['동물원',2,'장소'],['수족관',2,'장소'],
+ ['공항',2,'장소'],['영화관',2,'장소'],['노래방',2,'장소'],['헬스장',2,'장소'],['미용실',2,'장소'],['세탁소',2,'장소'],
+ ['주유소',2,'장소'],['경찰서',2,'장소'],['소방서',2,'장소'],['박물관',2,'장소'],['캠핑장',2,'장소'],['스키장',2,'장소'],
+ ['결혼식장',2,'장소'],['법원',2,'장소'],['전통시장',2,'장소'],['대사관',2,'장소'],['작심삼일',2,'사자성어·속담'],['동문서답',2,'사자성어·속담'],
+ ['일석이조',2,'사자성어·속담'],['설상가상',2,'사자성어·속담'],['우물 안 개구리',2,'사자성어·속담'],['누워서 떡 먹기',2,'사자성어·속담'],['금강산도 식후경',2,'사자성어·속담'],['소 잃고 외양간 고친다',2,'사자성어·속담'],
+ ['그림의 떡',2,'사자성어·속담'],['고진감래',2,'사자성어·속담'],['대기만성',2,'사자성어·속담'],['유유상종',2,'사자성어·속담'],['이심전심',2,'사자성어·속담'],['감언이설',2,'사자성어·속담'],
+ ['자업자득',2,'사자성어·속담'],['오리무중',2,'사자성어·속담'],['막상막하',2,'사자성어·속담'],['십시일반',2,'사자성어·속담'],['티끌 모아 태산',2,'사자성어·속담'],['등잔 밑이 어둡다',2,'사자성어·속담'],
+ ['발 없는 말이 천 리 간다',2,'사자성어·속담'],['빈 수레가 요란하다',2,'사자성어·속담'],['원숭이도 나무에서 떨어진다',2,'사자성어·속담'],['낮말은 새가 듣고 밤말은 쥐가 듣는다',2,'사자성어·속담'],['개구리 올챙이 적 생각 못 한다',2,'사자성어·속담'],['크리스마스',2,'겨울·연말'],
+ ['눈사람',2,'겨울·연말'],['산타클로스',2,'겨울·연말'],['루돌프',2,'겨울·연말'],['트리',2,'겨울·연말'],['붕어빵',2,'겨울·연말'],['호빵',2,'겨울·연말'],
+ ['군밤',2,'겨울·연말'],['스키',2,'겨울·연말'],['썰매',2,'겨울·연말'],['장갑',2,'겨울·연말'],['목도리',2,'겨울·연말'],['핫팩',2,'겨울·연말'],
+ ['귤',2,'겨울·연말'],['송년회',2,'겨울·연말'],['제야의 종',2,'겨울·연말'],['해돋이',2,'겨울·연말'],['떡국',2,'겨울·연말'],['세배',2,'겨울·연말'],
+ ['달력',2,'겨울·연말'],['연말정산',2,'겨울·연말'],['눈싸움',2,'겨울·연말'],['고드름',2,'겨울·연말'],['동지',2,'겨울·연말'],['팥죽',2,'겨울·연말']
+];
+
+
+let sUsed = new Set(LS.get('sUsed2', []));
+const sCatSel = document.getElementById('sCat');
+['전체', ...new Set(SPEED_WORDS.map(w => w[2]))].forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sCatSel.appendChild(o); });
+function sPool() {
+  const lv = document.getElementById('sLevel').value, cat = sCatSel.value;
+  return SPEED_WORDS.filter(w => (lv === 'all' || String(w[1]) === lv) && (cat === '전체' || w[2] === cat));
+}
+function sUpdateLeft() { const p = sPool(); const left = p.filter(w => !sUsed.has(w[0])).length; document.getElementById('sLeft').textContent = `남은 제시어 ${left} / ${p.length}` + (sPassed.length ? ` · 패스 ${sPassed.length}` : ''); }
+['sLevel', 'sCat'].forEach(id => document.getElementById(id).addEventListener('change', sUpdateLeft));
+let sCur = null, sPassed = [], sEnded = false;
+// 글자가 길어도 칸 크기는 그대로, 글자 크기만 줄여서 맞춤
+function sFitWord() {
+  // 최대 140px, 웬만하면 한 줄. 너무 길면 두 줄로
+  const el = document.getElementById('sWord');
+  if (!el.firstElementChild || el.firstElementChild.dataset.fit !== '1') el.innerHTML = `<span data-fit="1">${el.innerHTML}</span>`;
+  const sp = el.firstElementChild, maxW = el.clientWidth - 60, maxH = el.clientHeight - 40;
+  let fs = 140; sp.style.whiteSpace = 'nowrap'; sp.style.display = 'inline-block'; sp.style.maxWidth = 'none'; el.style.fontSize = fs + 'px';
+  while (fs > 96 && sp.offsetWidth > maxW) { fs -= 4; el.style.fontSize = fs + 'px'; }
+  if (sp.offsetWidth > maxW) { sp.style.whiteSpace = 'normal'; sp.style.maxWidth = maxW + 'px'; }
+  while (fs > 28 && (sp.offsetHeight > maxH || sp.offsetWidth > maxW)) { fs -= 4; el.style.fontSize = fs + 'px'; }
+}
+function sShowWord(w, fromPass) {
+  sCur = w;
+  document.getElementById('sWord').textContent = w[0]; sFitWord();
+  document.getElementById('sMeta').textContent = w[2];
+  document.getElementById('sPassTag').style.display = fromPass ? 'inline-block' : 'none';
+  document.getElementById('sWord').classList.toggle('passed', !!fromPass);
+}
+function sEnd() {
+  sEnded = true; sCur = null;
+  document.getElementById('sPassTag').style.display = 'none'; document.getElementById('sWord').classList.remove('passed');
+  if (sT.run) sT.toggle();
+  const total = parseInt(document.getElementById('sSec').value) || 300, used = Math.max(0, total - sT.left);
+  const took = fmtTook(used);
+  sTimes[gameTeams()[curTeam.speed]] = used; LS.set('sTimes', sTimes); renderAllScores();
+  document.getElementById('sWord').innerHTML = `<div style="line-height:1.2"><span style="white-space:nowrap">🎉 종료되었습니다!</span><br><span style="color:var(--gold);white-space:nowrap">⏱ ${took}</span></div>`; sFitWord();
+  document.getElementById('sMeta').textContent = '이 주제의 제시어를 모두 맞혔어요 · 걸린 시간 ' + took;
+  beep(990, 0.25, 3);
+}
+function sNext() {
+  if (sEnded) return;
+  const pool = sPool().filter(w => !sUsed.has(w[0]));
+  if (pool.length) {
+    const w = pool[Math.floor(Math.random() * pool.length)];
+    sUsed.add(w[0]); LS.set('sUsed2', [...sUsed]);
+    sShowWord(w, false);
+  } else if (sPassed.length) {
+    sShowWord(sPassed.shift(), true);   // 새 제시어가 없으면 패스했던 것 다시
+  } else {
+    sEnd();
+  }
+  sUpdateLeft();
+}
+function sAnswer(ok) {
+  if (sEnded || !sCur) return;
+  if (ok) { addScore('speed', gameTeams()[curTeam.speed], 1); beep(1046, 0.12, 2); }
+  else { sPassed.push(sCur); beep(300, 0.15); }
+  sNext();
+}
+function sResetUsed() { if (!confirm('사용한 제시어 기록을 지우고 다시 섞을까요?')) return; sUsed = new Set(); LS.set('sUsed2', []); sUpdateLeft(); }
+const sT = makeTimer('sTimer', 'sStart', 'sSec');
+const S_TOPIC_ICON = { '생활용품': '🏠', '음식': '🍲', '나라·도시': '🌏', '장소': '🏢', '사자성어·속담': '📜', '겨울·연말': '⛄' };
+function sRenderTopics() {
+  const lv = 'all', box = document.getElementById('sTopics'); box.innerHTML = '';
+  const used = LS.get('sUsedTopics3', []);
+  [...new Set(SPEED_WORDS.map(w => w[2]))].forEach(c => {
+    const cnt = SPEED_WORDS.filter(w => (lv === 'all' || String(w[1]) === lv) && w[2] === c).length;
+    if (!cnt) return;
+    const b = document.createElement('button'); b.className = 'topic' + (used.includes(c) ? ' used' : ''); b.dataset.topic = c;
+    b.innerHTML = `${S_TOPIC_ICON[c] || '🎯'} ${esc(c)}<small>${used.includes(c) ? '✔ 진행 완료' : '제시어 ' + cnt + '개'}</small>`;
+    b.onclick = () => { if (!sDrawing) sSelectTopic(c); }; box.appendChild(b);
+  });
+}
+function sChooseTopic(c) {
+  const used = LS.get('sUsedTopics3', []); if (!used.includes(c)) { used.push(c); LS.set('sUsedTopics3', used); }
+  sCatSel.value = c; document.getElementById('sLevel').value = 'all';
+  SPEED_WORDS.filter(w => w[2] === c).forEach(w => sUsed.delete(w[0])); LS.set('sUsed2', [...sUsed]); sCur = null; sPassed = []; sEnded = false;
+  document.getElementById('sPassTag').style.display = 'none'; document.getElementById('sWord').classList.remove('passed');
+  LS.set('sTopic', { c, lv: document.getElementById('sLevel').value });
+  document.getElementById('sTopicChip').textContent = '주제: ' + c;
+  document.getElementById('sIntro').style.display = 'none'; document.getElementById('sGame').style.display = 'block';
+  document.getElementById('sWord').textContent = '🎲'; document.getElementById('sMeta').textContent = '타이머 시작을 누르면 제시어가 나와요';
+  sT.reset(); sUpdateLeft(); beep(880, 0.15, 2);
+}
+let sDrawing = false, sSelected = null;
+function sSelectTopic(c) {
+  sSelected = c;
+  document.querySelectorAll('#sTopics .topic').forEach(x => x.classList.toggle('hl', x.dataset.topic === c));
+  const btn = document.getElementById('sStartGame'); btn.disabled = !c;
+  btn.textContent = c ? `▶ "${c}" 시작` : '▶ 시작';
+}
+function sDrawTopic() {
+  if (sDrawing) return;
+  const cards = [...document.querySelectorAll('#sTopics .topic')];
+  let pool = cards.filter(x => !x.classList.contains('used'));
+  if (!pool.length) { if (!confirm('모든 주제를 다 했어요. 처음부터 다시 뽑을까요?')) return; LS.set('sUsedTopics3', []); sRenderTopics(); return sDrawTopic(); }
+  sDrawing = true; sSelectTopic(null);
+  // 화면 순서대로 3바퀴 돌고, 마지막에 정해진 칸에서 정확히 멈춤
+  const targetIdx = Math.floor(Math.random() * pool.length);
+  const total = pool.length * 3 + targetIdx;
+  let k = 0;
+  const tick = () => {
+    cards.forEach(x => x.classList.remove('hl'));
+    const cur = pool[k % pool.length]; cur.classList.add('hl'); beep(600 + (k % 5) * 80, 0.05);
+    if (k >= total) { sDrawing = false; beep(990, 0.25, 2); sSelectTopic(cur.dataset.topic); return; }
+    const left = total - k;
+    const delay = left > 10 ? 80 : 80 + (10 - left) * 45; // 마지막 10칸은 점점 느리게
+    k++; setTimeout(tick, delay);
+  };
+  tick();
+}
+function sResetAll(skip) {
+  if (!skip && !confirm('여분 게임을 처음 상태로 리셋할까요?\n(주제 진행 표시, 쓴 제시어, 점수, 차례 조가 모두 초기화돼요)')) return;
+  LS.set('sUsedTopics3', []); sUsed = new Set(); LS.set('sUsed2', []);
+  scores.speed = {}; LS.set('scores', scores); sTimes = {}; LS.set('sTimes', sTimes); curTeam.speed = 0; LS.set('curTeam', curTeam);
+  sPlayed = false; LS.set('sTopic', null); sT.reset();
+  sRenderTopics(); sSelectTopic(null); renderAllScores(); sUpdateLeft();
+}
+function sResetTopics() { if (!confirm('진행 완료 표시를 지울까요?')) return; LS.set('sUsedTopics3', []); sRenderTopics(); }
+function sShowIntro() {
+  if (sPlayed) { curTeam.speed = (curTeam.speed + 1) % gameTeams().length; LS.set('curTeam', curTeam); renderAllScores(); }
+  sPlayed = false; sT.reset(); document.getElementById('sGame').style.display = 'none'; document.getElementById('sIntro').style.display = 'block'; LS.set('sTopic', null); sRenderTopics(); sSelectTopic(null); }
+document.getElementById('sLevelIntro').addEventListener('change', sRenderTopics);
+sRenderTopics(); sSelectTopic(null);
+let sPlayed = false;
+function sTimerToggle() { const starting = !sT.run; if (starting) sPlayed = true; sT.toggle(); if (starting && !sCur && !sEnded) sNext(); } function sTimerReset() { sT.reset(); }
+sUpdateLeft();
 
 /* ---------- 유명인 맞추기 ---------- */
 // CELEBS: [{n:이름, g:번호(1~3), img:데이터}] — 파일 맨 아래에 정의
