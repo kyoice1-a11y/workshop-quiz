@@ -1132,6 +1132,9 @@
             }
             if (isFinalSubmit) {
                 state.submittedSlots[slotNum] = true;
+                // 제출 순서 기록 (동점이면 먼저 제출한 사람이 위)
+                if (!state.submitTimeBySlot) state.submitTimeBySlot = {};
+                if (!state.submitTimeBySlot[slotNum]) state.submitTimeBySlot[slotNum] = Date.now();
                 playTone('submit');
                 showFeedback(`🏁 ${getChallengerName(slotNum)}님이 ${PUZZLE_WORDS.length}문제 최종 답안을 제출했습니다!`, 'success');
             }
@@ -1641,10 +1644,14 @@
                     submitted: !!state.submittedSlots[slot],
                     answered: state.answeredCountBySlot[slot] || 0,
                     correct: state.correctCountByChallenger[slot - 1] || 0,
-                    score: state.teamScores[slot - 1] || 0
+                    score: state.teamScores[slot - 1] || 0,
+                    submitAt: (state.submitTimeBySlot && state.submitTimeBySlot[slot]) || Infinity
                 });
             }
-            list.sort((a, b) => b.score - a.score || (b.submitted ? 1 : 0) - (a.submitted ? 1 : 0) || a.slot - b.slot);
+            // 점수 높은 순 → 동점이면 먼저 제출한 순
+            list.sort((a, b) => b.score - a.score || (b.submitted ? 1 : 0) - (a.submitted ? 1 : 0) || a.submitAt - b.submitAt || a.slot - b.slot);
+            const order = list.filter(x => x.submitted).slice().sort((a, b) => a.submitAt - b.submitAt);
+            order.forEach((x, i) => { x.submitOrder = i + 1; });
             return list;
         }
 
@@ -1667,6 +1674,7 @@
                     <div class="text-[10px] font-black text-amber-300">${medal}</div>
                     <div class="font-bold text-white truncate">${item.name}</div>
                     <div class="text-sky-300 font-black">${item.score}점</div>
+                    ${item.submitOrder ? `<div class="text-[10px] text-slate-400">${item.submitOrder}번째 제출</div>` : ''}
                 `;
                 summary.appendChild(div);
             });
@@ -1949,6 +1957,7 @@
                     delete roomData.attendedSlots[slotNum];
                     delete roomData.slotNames[slotNum];
                     delete state.submittedSlots[slotNum];
+                    if (state.submitTimeBySlot) delete state.submitTimeBySlot[slotNum];
                     delete state.answeredCountBySlot[slotNum];
                     PUZZLE_WORDS.forEach(w => {
                         if (state.mcSubmissions[w.id]) delete state.mcSubmissions[w.id][slotNum];
