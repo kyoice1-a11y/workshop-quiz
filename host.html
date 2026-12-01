@@ -492,6 +492,12 @@
     </div>
 
     <!-- QR 코드 모바일 참석 연결 모달 -->
+    <!-- 작게 띄워두는 QR (게임 진행 중에도 현황이 보이도록) -->
+    <div id="qr-mini" style="display:none;position:fixed;right:18px;bottom:18px;z-index:40;background:#fff;border-radius:16px;padding:10px 10px 8px;box-shadow:0 10px 40px rgba(0,0,0,.55);border:3px solid #f5c542;text-align:center;cursor:pointer" onclick="openQrModal()" title="누르면 크게 보기">
+        <button type="button" onclick="event.stopPropagation(); unpinQr()" style="position:absolute;top:-12px;right:-12px;width:28px;height:28px;border-radius:50%;background:#1e293b;color:#fff;font-weight:900;border:2px solid #f5c542;cursor:pointer">✕</button>
+        <img id="qr-mini-img" src="" alt="참여 QR" style="width:190px;height:190px;display:block">
+        <div style="font-size:15px;font-weight:900;color:#0f172a;margin-top:4px">📱 QR 찍고 참여!</div>
+    </div>
     <div id="qr-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
         <div class="studio-panel rounded-3xl max-w-2xl w-full p-6 sm:p-7 border-2 border-amber-400/50 animate-pop relative max-h-[92vh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-5">
@@ -499,7 +505,10 @@
                     <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">실시간 QR 참석</span>
                     <h3 class="text-lg sm:text-xl font-black text-white">📱 스마트폰 QR 참석 & 개별 풀이 연결</h3>
                 </div>
-                <button type="button" onclick="closeQrModal()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕ 닫기</button>
+                <div style="display:flex;gap:6px">
+                    <button type="button" onclick="pinQr()" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">📌 QR 작게 띄워두기</button>
+                    <button type="button" onclick="closeQrModal()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕ 닫기</button>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
@@ -2290,6 +2299,17 @@ function submitAll(){
             qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(cloudMobileUrl)}`;
             urlStatus.textContent = cloudMobileUrl;
         }
+
+        async function pinQr() {
+            const img = document.getElementById('qr-code-img');
+            if (!img.getAttribute('src')) { await openQrModal(); }
+            const src = img.getAttribute('src');
+            if (!src) return;
+            document.getElementById('qr-mini-img').src = src;
+            document.getElementById('qr-mini').style.display = 'block';
+            closeQrModal();
+        }
+        function unpinQr() { document.getElementById('qr-mini').style.display = 'none'; }
 
         function closeQrModal() {
             const modal = document.getElementById('qr-modal');
