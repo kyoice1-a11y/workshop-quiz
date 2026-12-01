@@ -203,7 +203,7 @@ nav button.spare{border-style:dashed}
       <label style="display:none">난이도 <select id="bLevel"><option value="all">전체</option><option value="1">쉬움</option><option value="2">보통</option><option value="3">어려움</option></select></label>
       <select id="bCat" style="display:none"></select>
       <div class="row" style="justify-content:center;gap:6px"><span class="chip" style="font-size:15px;color:var(--gold)" id="bTopicChip"></span><span class="chip" id="bLeft"></span></div>
-      <div class="timer" id="bTimer">5:00</div>
+      <div class="timer" id="bTimer">4:00</div>
       <div class="row" style="justify-content:center;gap:8px">
         <button class="btn gold" id="bStart" onclick="bTimerToggle()" style="font-size:18px;padding:10px 16px">▶ 시작</button>
         <button class="btn" onclick="bTimerReset()" style="font-size:18px">↺</button>
@@ -216,7 +216,7 @@ nav button.spare{border-style:dashed}
         <button class="btn" onclick="toggleHide('bWord')">🙈 가리기/보이기</button>
       </div>
       <div class="csettings">
-        <label>제한 시간(초) <input id="bSec" type="number" value="300" min="30" step="30" style="width:70px"></label>
+        <label>제한 시간(초) <input id="bSec" type="number" value="240" min="30" step="30" style="width:70px"></label>
         <button class="btn gold" onclick="bShowIntro()">🔄 주제 다시 고르기</button>
       </div>
     </div>
