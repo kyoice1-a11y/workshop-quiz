@@ -212,7 +212,7 @@ nav button.spare{border-style:dashed}
       <div class="row" style="justify-content:center;margin-top:6px;gap:6px" id="bTeamPick"></div>
       <div class="cbtns">
         <button class="btn ok big" onclick="bAnswer(true)">✅ 정답 (+1)</button>
-        <button class="btn bad big" onclick="bAnswer(false)">⏭ 패스</button>
+        <button class="btn bad big" id="bPassBtn" onclick="bAnswer(false)">⏭ 패스 (남은 3)</button>
         <button class="btn" onclick="toggleHide('bWord')">🙈 가리기/보이기</button>
       </div>
       <div class="csettings">
@@ -602,6 +602,8 @@ function bPool() {
 function bUpdateLeft() { const p = bPool(); const left = p.filter(w => !bUsed.has(w[0])).length; document.getElementById('bLeft').textContent = `남은 제시어 ${left} / ${p.length}` + (bPassed.length ? ` · 패스 ${bPassed.length}` : ''); }
 ['bLevel', 'bCat'].forEach(id => document.getElementById(id).addEventListener('change', bUpdateLeft));
 let bCur = null, bPassed = [], bEnded = false;
+const B_PASS_MAX = 3; let bPassLeft = B_PASS_MAX; // 게임 1: 조마다 패스 최대 3번
+function bDrawPass() { const b = document.getElementById('bPassBtn'); b.textContent = bPassLeft > 0 ? `⏭ 패스 (남은 ${bPassLeft})` : '⏭ 패스 끝'; b.disabled = bPassLeft <= 0; }
 // 글자가 길어도 칸 크기는 그대로, 글자 크기만 줄여서 맞춤
 function bFitWord() {
   // 최대 140px, 웬만하면 한 줄. 너무 길면 두 줄로
@@ -648,7 +650,7 @@ function bNext() {
 function bAnswer(ok) {
   if (bEnded || !bCur) return;
   if (ok) { addScore('body', gameTeams()[curTeam.body], 1); beep(1046, 0.12, 2); }
-  else { bPassed.push(bCur); beep(300, 0.15); }
+  else { if (bPassLeft <= 0) return; bPassLeft--; bDrawPass(); bPassed.push(bCur); beep(300, 0.15); }
   bNext();
 }
 function bResetUsed() { if (!confirm('사용한 제시어 기록을 지우고 다시 섞을까요?')) return; bUsed = new Set(); LS.set('bUsed2', []); bUpdateLeft(); }
@@ -668,7 +670,7 @@ function bRenderTopics() {
 function bChooseTopic(c) {
   const used = LS.get('bUsedTopics3', []); if (!used.includes(c)) { used.push(c); LS.set('bUsedTopics3', used); }
   bCatSel.value = c; document.getElementById('bLevel').value = 'all';
-  BODY_WORDS.filter(w => w[2] === c).forEach(w => bUsed.delete(w[0])); LS.set('bUsed2', [...bUsed]); bCur = null; bPassed = []; bEnded = false;
+  BODY_WORDS.filter(w => w[2] === c).forEach(w => bUsed.delete(w[0])); LS.set('bUsed2', [...bUsed]); bCur = null; bPassed = []; bEnded = false; bPassLeft = B_PASS_MAX; bDrawPass();
   document.getElementById('bPassTag').style.display = 'none'; document.getElementById('bWord').classList.remove('passed');
   LS.set('bTopic', { c, lv: document.getElementById('bLevel').value });
   document.getElementById('bTopicChip').textContent = '주제: ' + c;
