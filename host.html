@@ -499,11 +499,11 @@
         <div style="font-size:15px;font-weight:900;color:#0f172a;margin-top:4px">📱 QR 찍고 참여!</div>
     </div>
     <div id="qr-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
-        <div class="studio-panel rounded-3xl max-w-2xl w-full p-6 sm:p-7 border-2 border-amber-400/50 animate-pop relative max-h-[92vh] overflow-y-auto custom-scroll">
+        <div class="studio-panel rounded-3xl max-w-5xl w-full p-8 border-2 border-amber-400/50 animate-pop relative max-h-[92vh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-5">
                 <div class="flex items-center gap-2">
                     <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">실시간 QR 참석</span>
-                    <h3 class="text-lg sm:text-xl font-black text-white">📱 스마트폰 QR 참석 & 개별 풀이 연결</h3>
+                    <h3 class="text-xl sm:text-2xl font-black text-white">📱 스마트폰 QR 참석 & 개별 풀이 연결</h3>
                 </div>
                 <div style="display:flex;gap:6px">
                     <button type="button" onclick="pinQr()" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">📌 QR 작게 띄워두기</button>
@@ -512,34 +512,34 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                <div class="md:col-span-5 flex flex-col items-center justify-center bg-white p-4 rounded-2xl shadow-xl">
+                <div class="md:col-span-5 flex flex-col items-center justify-center bg-white p-5 rounded-2xl shadow-xl">
                     <div id="qr-loading-badge" class="text-[11px] font-bold text-slate-600 mb-1 hidden">🔄 QR 주소 생성 중...</div>
-                    <img id="qr-code-img" src="" alt="참가자 접속 QR 코드" class="w-48 h-48 object-contain rounded-lg" />
-                    <span class="mt-2 px-3 py-1 rounded-full bg-slate-900 text-amber-300 font-black text-xs">
+                    <img id="qr-code-img" src="" alt="참가자 접속 QR 코드" class="w-80 h-80 object-contain rounded-lg" />
+                    <span class="mt-2 px-3 py-1 rounded-full bg-slate-900 text-amber-300 font-black text-sm">
                         달인 개인전 · 1~25번 순번 배정
                     </span>
-                    <span class="mt-1 text-[11px] font-black text-slate-600">방 코드 <span id="qr-room-code-display" class="text-indigo-700">#0000</span></span>
+                    <span class="mt-1 text-sm font-black text-slate-600">방 코드 <span id="qr-room-code-display" class="text-indigo-700">#0000</span></span>
                 </div>
 
                 <div class="md:col-span-7 space-y-3 text-left">
                     <div class="p-3.5 rounded-xl bg-slate-900/90 border border-amber-400/30">
                         <div class="flex items-center justify-between mb-1.5 flex-wrap gap-1">
-                            <span class="text-xs font-black text-amber-300">💡 스마트폰 QR 참석 & 개별 풀이 안내</span>
+                            <span class="text-base font-black text-amber-300">💡 스마트폰 QR 참석 & 개별 풀이 안내</span>
                             <span id="mqtt-status-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black">연결 준비 중</span>
                         </div>
-                        <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                        <ul class="text-base text-slate-300 space-y-2 leading-relaxed">
                             <li>1. 스마트폰으로 <b>왼쪽 QR 코드를 스캔</b>하면 전용 참석 화면이 열립니다.</li>
-                            <li>2. 이름(선택)을 적고 <b>[✅ 참석 확인하기]</b>를 누르면 <b>1~25번 번호</b>가 배정되고 <b>20개 문제 십자말풀이 창이 개별로 열립니다.</b></li>
+                            <li>2. 이름(선택)을 적고 <b>[✅ 참석 확인하기]</b>를 누르면 <b>1~25번 번호</b>가 배정되고 <b>20문제 십자말풀이가 개별로 열립니다.</b></li>
                             <li>3. 문제를 모두 선택 후 <b>최종 제출</b>하면 정답마다 <b>+100점씩 자동 합산</b>됩니다!</li>
                         </ul>
                     </div>
 
                     <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
-                        <div class="text-[11px] font-bold text-slate-400">실시간 참석 현황</div>
-                        <div id="qr-slot-status" class="text-xs font-bold text-emerald-300 leading-relaxed">
+                        <div class="text-sm font-bold text-slate-400">실시간 참석 현황</div>
+                        <div id="qr-slot-status" class="text-base font-bold text-emerald-300 leading-relaxed">
                             아직 QR 참석 확인한 참가자가 없습니다. (0명)
                         </div>
-                        <div class="text-[10px] text-slate-500 truncate">
+                        <div class="text-xs text-slate-500 break-all">
                             접속 주소: <span id="qr-url-status-text" class="text-slate-300">준비 중...</span>
                         </div>
                     </div>
@@ -548,13 +548,13 @@
                         <button style="display:none" type="button" onclick="closeQrModal(); openMobileParticipantInPage();" class="col-span-2 gold-btn py-2.5 px-3 rounded-xl text-xs font-black">
                             📱 내 화면에서 모바일 개별 풀이 테스트하기
                         </button>
-                        <button type="button" onclick="copyParticipantLink()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 text-xs font-bold transition">
+                        <button type="button" onclick="copyParticipantLink()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 text-sm font-bold transition">
                             🔗 참석 링크 복사
                         </button>
-                        <button style="display:none" type="button" onclick="downloadMobileParticipantFile()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/35 text-xs font-bold transition">
+                        <button style="display:none" type="button" onclick="downloadMobileParticipantFile()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/35 text-sm font-bold transition">
                             ⬇️ 모바일 파일 저장
                         </button>
-                        <button type="button" onclick="resetOnlineSlots()" class="col-span-2 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-rose-300 border border-rose-400/30 text-xs font-bold transition">
+                        <button type="button" onclick="resetOnlineSlots()" class="col-span-2 py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-rose-300 border border-rose-400/30 text-sm font-bold transition">
                             ↻ QR 참석 명단 초기화
                         </button>
                     </div>
@@ -2305,7 +2305,7 @@ function submitAll(){
             }
 
             loadingBadge.classList.add('hidden');
-            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(cloudMobileUrl)}`;
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(cloudMobileUrl)}`;
             urlStatus.textContent = cloudMobileUrl;
         }
 
