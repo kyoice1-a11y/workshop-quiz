@@ -1048,7 +1048,12 @@ oxRender();
 renderAllScores();
 function openTab(t) { const btn = document.querySelector(`nav button[data-tab="${t}"]`); if (btn) btn.click(); }
 function goHome() { document.querySelectorAll('nav button').forEach(x => x.classList.remove('on')); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 'tab-home')); }
-// 처음 열면 항상 메인 화면
+// 처음 열면 메인 화면. 주소 끝에 #team #game1 #game2 #game3 #game4 #spare 가 있으면 그 게임으로 바로 이동
+(() => {
+  const map = { team: 'team', game1: 'body', game2: 'celeb', game3: 'ox', game4: 'quiz', spare: 'speed' };
+  const go = () => { const t = map[(location.hash || '').slice(1)]; if (t) openTab(t); };
+  window.addEventListener('hashchange', go); go();
+})();
 </script>
 </body>
 </html>
