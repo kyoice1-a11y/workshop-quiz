@@ -2746,12 +2746,20 @@ function submitAll(){
                 });
             } catch (e) {}
         }
+        let quizStarting = false;
         function startQuizTimer() {
-            if (!state || state.started) return;
-            state.started = true; state.endAt = Date.now() + QUIZ_MIN * 60 * 1000; state.individualQuizOpen = true;
+            if (!state || state.started || quizStarting) return;
+            quizStarting = true;
             playRaceStart();
-            showFeedback('▶ 풀이를 시작했습니다! 제한시간 ' + QUIZ_MIN + '분', 'success');
-            renderAll(); broadcastRoomState(); tickQuizTimer();
+            const el = document.getElementById('qtimer'), btn = document.getElementById('qstart-btn');
+            if (btn) btn.disabled = true;
+            ['3', '2', '1'].forEach((n, i) => setTimeout(() => { if (el) { el.textContent = n; el.className = 'text-6xl font-black text-rose-400 tabular-nums'; } }, i * 600));
+            setTimeout(() => {
+                quizStarting = false; if (btn) btn.disabled = false;
+                state.started = true; state.endAt = Date.now() + QUIZ_MIN * 60 * 1000; state.individualQuizOpen = true;
+                showFeedback('▶ 풀이를 시작했습니다! 제한시간 ' + QUIZ_MIN + '분', 'success');
+                renderAll(); broadcastRoomState(); tickQuizTimer();
+            }, 1800);
         }
         let lastTickSec = -1;
         function tickQuizTimer() {
@@ -2761,6 +2769,7 @@ function submitAll(){
             if (btn) { btn.style.display = state.started ? 'none' : ''; btn.textContent = '▶ 풀이 시작 (' + QUIZ_MIN + '분)'; }
             const mb = document.getElementById('qmin-box'), mi = document.getElementById('qmin'); if (mb) mb.style.display = state.started ? 'none' : ''; if (mi && document.activeElement !== mi) mi.value = QUIZ_MIN;
             if (!el) return;
+            if (quizStarting) return;
             if (!state.started) { el.textContent = QUIZ_MIN + ':00'; el.className = 'text-5xl font-black text-amber-300 tabular-nums tracking-wider'; return; }
             if (!state.individualQuizOpen) { el.textContent = '마감'; el.className = 'text-5xl font-black text-rose-300'; return; }
             if (!state.endAt) { el.textContent = '진행 중'; el.className = 'text-3xl font-black text-emerald-300'; return; }
