@@ -915,7 +915,7 @@ function cRenderSets() {
   const used = LS.get('cUsedSets4', []);
   cSetsList().forEach(g => {
     const b = document.createElement('button'); b.className = 'topic' + (used.includes(g) ? ' used' : ''); b.dataset.topic = g;
-    b.innerHTML = `${g}번<small>${used.includes(g) ? '✔ 진행 완료' : CELEBS.filter(c => c.g === g).length + '명'}</small>`;
+    b.innerHTML = `${g}번${used.includes(g) ? '<small>✔ 진행 완료</small>' : ''}`;
     b.onclick = () => { if (!cDrawing) cSelectSet(g); }; box.appendChild(b);
   });
 }
