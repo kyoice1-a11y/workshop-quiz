@@ -1028,7 +1028,7 @@ const toMin=s=>{const[h,m]=s.split(':').map(Number);return h*60+m;};
 let schedCur=-1;try{schedCur=+(localStorage.getItem('ws_schedCur')??-1);}catch(e){}
 function schedPick(i){schedCur=(schedCur===i?-1:i);try{localStorage.setItem('ws_schedCur',schedCur);}catch(e){}renderSched();}
 function renderSched(){const tl=document.getElementById('tl');if(!tl)return;
- tl.innerHTML=SCHED.map((e,i)=>`<div class="ev ${i===schedCur?'now':''}" onclick="schedPick(${i})" style="cursor:pointer"><span class="ic">${e[1]}</span><b>${e[2]}</b><span class="t">${i===SCHED.length-1?'저녁 이후':e[0]}</span><br><span class="nowtag">지금</span></div>`).join('');}
+ tl.innerHTML=SCHED.map((e,i)=>`<div class="ev ${i===schedCur?'now':''}" onclick="schedPick(${i})" style="cursor:pointer"><span class="ic">${e[1]}</span><b>${e[2]}</b><span class="nowtag">지금</span></div>`).join('');}
 renderSched();
 </script>
 </body>
