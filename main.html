@@ -155,6 +155,7 @@ nav button.spare{border-style:dashed}
     <button data-tab="quiz">🎮 게임 4</button>
     <button data-tab="speed" class="spare">🧩 여분 게임</button>
   </nav>
+  <button id="muteBtn" onclick="toggleMute()" title="소리 켜기/끄기" style="margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:18px;color:var(--text)">🔊</button>
 </header>
 <main>
 <!-- ============ 조 편성 ============ -->
@@ -382,7 +383,29 @@ const LS = {
   set(k, v) { try { localStorage.setItem('ws_' + k, JSON.stringify(v)); } catch (e) {} }
 };
 let audioCtx = null;
+let SFX_MUTE = (()=>{try{return localStorage.getItem('ws_mute')==='1'}catch(e){return false}})();
+function sfxCtx(){ if(SFX_MUTE) return null; try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }catch(e){ return null; } }
+function sfxTone(f, t0, dur, type='sine', vol=0.25, f2){ const c=sfxCtx(); if(!c) return; const o=c.createOscillator(), g=c.createGain(); o.type=type; const t=c.currentTime+t0;
+  o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.02); }
+function sfxNoise(t0, dur, vol=0.2, hp=1000){ const c=sfxCtx(); if(!c) return; const n=Math.floor(c.sampleRate*dur), buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n); const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); f.type='highpass'; f.frequency.value=hp; g.gain.value=vol;
+  s.buffer=buf; s.connect(f); f.connect(g); g.connect(c.destination); s.start(c.currentTime+t0); }
+const SFX = {
+  ding(){ [[523,0],[659,0.13],[784,0.26]].forEach(([f,t])=>{ sfxTone(f,t,t===0.26?0.6:0.3,'triangle',0.3); sfxTone(f*2,t,0.2,'sine',0.06); }); },
+  wrong(){ sfxTone(220,0,0.45,'square',0.12,180); sfxTone(233,0,0.45,'square',0.1,190); },
+  buzzer(){ sfxTone(150,0,1.1,'sawtooth',0.18); sfxTone(155,0,1.1,'square',0.08); },
+  tick(hi){ sfxNoise(0,0.04,0.35,hi?3000:1800); sfxTone(hi?1500:1100,0,0.05,'sine',0.12); },
+  pop(){ sfxTone(500,0,0.12,'sine',0.25,1100); },
+  start(){ sfxTone(880,0,0.12,'square',0.1); sfxTone(1320,0.14,0.3,'square',0.1); },
+  fanfare(){ [[523,0,.12],[523,.13,.12],[523,.26,.12],[659,.39,.35],[523,.78,.15],[659,.95,.15],[784,1.12,.9]].forEach(([f,t,d])=>{ sfxTone(f,t,d,'sawtooth',0.12); sfxTone(f*1.5,t,d,'square',0.04); }); sfxNoise(1.12,0.8,0.12,4000); },
+  roll(sec=1.2){ for(let t=0;t<sec;t+=0.045) sfxNoise(t,0.05,0.08+0.1*t/sec,600); }
+};
+function toggleMute(){ SFX_MUTE=!SFX_MUTE; try{localStorage.setItem('ws_mute',SFX_MUTE?'1':'0')}catch(e){} const b=document.getElementById('muteBtn'); if(b) b.textContent=SFX_MUTE?'🔇':'🔊'; if(!SFX_MUTE) SFX.pop(); }
+document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('muteBtn'); if(b) b.textContent=SFX_MUTE?'🔇':'🔊';});
 function beep(freq = 880, dur = 0.15, times = 1) {
+  if (SFX_MUTE) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     for (let i = 0; i < times; i++) {
@@ -523,14 +546,14 @@ function revealTeams() {
   const cells = teamCells(), order = revealOrder();
   let k = 0;
   revealTimer = setInterval(() => {
-    const [i, r] = order[k]; cells[i].appendChild(memberEl(teamResult[i], teamResult[i].members[r], true)); beep(660, 0.08); k++;
-    if (k >= order.length) { clearInterval(revealTimer); beep(990, 0.2, 2); }
+    const [i, r] = order[k]; cells[i].appendChild(memberEl(teamResult[i], teamResult[i].members[r], true)); SFX.pop(); k++;
+    if (k >= order.length) { clearInterval(revealTimer); SFX.fanfare(); }
   }, 1200);
 }
 function pickLeaders() {
   if (!teamResult) return;
   teamResult.forEach(t => t.leader = t.members[Math.floor(Math.random() * t.members.length)]);
-  LS.set('teams', teamResult); renderTeams(); beep(990, 0.2, 2);
+  LS.set('teams', teamResult); renderTeams(); SFX.fanfare();
 }
 function resetTeams(skipConfirm) {
   if (!skipConfirm && !confirm('조 편성 결과를 지우고 명단을 기본 명단으로 되돌릴까요?\n(다른 조로 떨어뜨릴 사람은 그대로 둬요)')) return;
@@ -582,7 +605,7 @@ function makeTimer(elId, btnId, secInputId, onEnd) {
     if (T.run) { clearInterval(T.iv); T.run = false; T.draw(); return; }
     if (T.left <= 0) T.reset();
     T.run = true; T.draw();
-    T.iv = setInterval(() => { T.left--; if (T.left <= 5 && T.left > 0) beep(700, 0.08); T.draw(); if (T.left <= 0) { clearInterval(T.iv); T.run = false; T.draw(); beep(440, 0.5, 3); onEnd && onEnd(); } }, 1000);
+    T.iv = setInterval(() => { T.left--; if (T.left <= 5 && T.left > 0) SFX.tick(); T.draw(); if (T.left <= 0) { clearInterval(T.iv); T.run = false; T.draw(); SFX.buzzer(); onEnd && onEnd(); } }, 1000);
   };
   document.getElementById(secInputId).addEventListener('change', T.reset);
   T.reset(); return T;
@@ -648,7 +671,7 @@ function bEnd() {
   bTimes[gameTeams()[curTeam.body]] = used; LS.set('bTimes', bTimes); renderAllScores();
   document.getElementById('bWord').innerHTML = `<div style="line-height:1.2"><span style="white-space:nowrap">🎉 종료되었습니다!</span><br><span style="color:var(--gold);white-space:nowrap">⏱ ${took}</span></div>`; bFitWord();
   document.getElementById('bMeta').textContent = '이 주제의 제시어를 모두 맞혔어요 · 걸린 시간 ' + took;
-  beep(990, 0.25, 3);
+  SFX.fanfare();
 }
 function bNext() {
   if (bEnded) return;
@@ -666,8 +689,8 @@ function bNext() {
 }
 function bAnswer(ok) {
   if (bEnded || !bCur) return;
-  if (ok) { addScore('body', gameTeams()[curTeam.body], 1); beep(1046, 0.12, 2); }
-  else { if (bPassLeft <= 0) return; bPassLeft--; bDrawPass(); bPassed.push(bCur); beep(300, 0.15); }
+  if (ok) { addScore('body', gameTeams()[curTeam.body], 1); SFX.ding(); }
+  else { if (bPassLeft <= 0) return; bPassLeft--; bDrawPass(); bPassed.push(bCur); SFX.wrong(); }
   bNext();
 }
 function bResetUsed() { if (!confirm('사용한 제시어 기록을 지우고 다시 섞을까요?')) return; bUsed = new Set(); LS.set('bUsed2', []); bUpdateLeft(); }
@@ -693,7 +716,7 @@ function bChooseTopic(c) {
   document.getElementById('bTopicChip').textContent = '주제: ' + c;
   document.getElementById('bIntro').style.display = 'none'; document.getElementById('bGame').style.display = 'block';
   document.getElementById('bWord').textContent = '🎲'; document.getElementById('bMeta').textContent = '타이머 시작을 누르면 제시어가 나와요';
-  bT.reset(); bUpdateLeft(); beep(880, 0.15, 2);
+  bT.reset(); bUpdateLeft(); SFX.start();
 }
 let bDrawing = false, bSelected = null;
 function bSelectTopic(c) {
@@ -714,8 +737,8 @@ function bDrawTopic() {
   let k = 0;
   const tick = () => {
     cards.forEach(x => x.classList.remove('hl'));
-    const cur = pool[k % pool.length]; cur.classList.add('hl'); beep(600 + (k % 5) * 80, 0.05);
-    if (k >= total) { bDrawing = false; beep(990, 0.25, 2); bSelectTopic(cur.dataset.topic); return; }
+    const cur = pool[k % pool.length]; cur.classList.add('hl'); SFX.tick(true);
+    if (k >= total) { bDrawing = false; SFX.fanfare(); bSelectTopic(cur.dataset.topic); return; }
     const left = total - k;
     const delay = left > 10 ? 80 : 80 + (10 - left) * 45; // 마지막 10칸은 점점 느리게
     k++; setTimeout(tick, delay);
@@ -807,7 +830,7 @@ function sEnd() {
   sTimes[gameTeams()[curTeam.speed]] = used; LS.set('sTimes', sTimes); renderAllScores();
   document.getElementById('sWord').innerHTML = `<div style="line-height:1.2"><span style="white-space:nowrap">🎉 종료되었습니다!</span><br><span style="color:var(--gold);white-space:nowrap">⏱ ${took}</span></div>`; sFitWord();
   document.getElementById('sMeta').textContent = '이 주제의 제시어를 모두 맞혔어요 · 걸린 시간 ' + took;
-  beep(990, 0.25, 3);
+  SFX.fanfare();
 }
 function sNext() {
   if (sEnded) return;
@@ -825,8 +848,8 @@ function sNext() {
 }
 function sAnswer(ok) {
   if (sEnded || !sCur) return;
-  if (ok) { addScore('speed', gameTeams()[curTeam.speed], 1); beep(1046, 0.12, 2); }
-  else { sPassed.push(sCur); beep(300, 0.15); }
+  if (ok) { addScore('speed', gameTeams()[curTeam.speed], 1); SFX.ding(); }
+  else { sPassed.push(sCur); SFX.wrong(); }
   sNext();
 }
 function sResetUsed() { if (!confirm('사용한 제시어 기록을 지우고 다시 섞을까요?')) return; sUsed = new Set(); LS.set('sUsed2', []); sUpdateLeft(); }
@@ -852,7 +875,7 @@ function sChooseTopic(c) {
   document.getElementById('sTopicChip').textContent = '주제: ' + c;
   document.getElementById('sIntro').style.display = 'none'; document.getElementById('sGame').style.display = 'block';
   document.getElementById('sWord').textContent = '🎲'; document.getElementById('sMeta').textContent = '타이머 시작을 누르면 제시어가 나와요';
-  sT.reset(); sUpdateLeft(); beep(880, 0.15, 2);
+  sT.reset(); sUpdateLeft(); SFX.start();
 }
 let sDrawing = false, sSelected = null;
 function sSelectTopic(c) {
@@ -873,8 +896,8 @@ function sDrawTopic() {
   let k = 0;
   const tick = () => {
     cards.forEach(x => x.classList.remove('hl'));
-    const cur = pool[k % pool.length]; cur.classList.add('hl'); beep(600 + (k % 5) * 80, 0.05);
-    if (k >= total) { sDrawing = false; beep(990, 0.25, 2); sSelectTopic(cur.dataset.topic); return; }
+    const cur = pool[k % pool.length]; cur.classList.add('hl'); SFX.tick(true);
+    if (k >= total) { sDrawing = false; SFX.fanfare(); sSelectTopic(cur.dataset.topic); return; }
     const left = total - k;
     const delay = left > 10 ? 80 : 80 + (10 - left) * 45; // 마지막 10칸은 점점 느리게
     k++; setTimeout(tick, delay);
@@ -926,8 +949,8 @@ function cDrawSet() {
   const targetIdx = Math.floor(Math.random() * pool.length), total = pool.length * 4 + targetIdx; let k = 0;
   const tick = () => {
     cards.forEach(x => x.classList.remove('hl'));
-    const cur = pool[k % pool.length]; cur.classList.add('hl'); beep(600 + (k % 5) * 80, 0.05);
-    if (k >= total) { cDrawing = false; beep(990, 0.25, 2); cSelectSet(Number(cur.dataset.topic)); return; }
+    const cur = pool[k % pool.length]; cur.classList.add('hl'); SFX.tick(true);
+    if (k >= total) { cDrawing = false; SFX.fanfare(); cSelectSet(Number(cur.dataset.topic)); return; }
     const left = total - k; const delay = left > 8 ? 90 : 90 + (8 - left) * 60; k++; setTimeout(tick, delay);
   };
   tick();
@@ -940,7 +963,7 @@ function cChooseSet(g) {
   document.getElementById('cPhoto').innerHTML = '<div class="ph">🌟</div>'; document.getElementById('cPhoto').classList.remove('passed');
   document.getElementById('cPassTag').style.display = 'none'; document.getElementById('cName').textContent = '';
   document.getElementById('cMeta').textContent = '타이머 시작을 누르면 사진이 나와요';
-  cStopWait(); cT.reset(); cLock(false); cUpdateLeft(); beep(880, 0.15, 2);
+  cStopWait(); cT.reset(); cLock(false); cUpdateLeft(); SFX.start();
 }
 function cShowIntro() {
   if (cPlayed) { curTeam.celeb = (curTeam.celeb + 1) % gameTeams().length; LS.set('curTeam', curTeam); renderAllScores(); }
@@ -978,22 +1001,22 @@ function cEnd() {
   document.getElementById('cPassTag').style.display = 'none'; document.getElementById('cPhoto').classList.remove('passed');
   document.getElementById('cPhoto').innerHTML = `<div class="ph" style="font-size:72px">🎉 종료되었습니다!<br><span style="color:var(--gold)">⏱ ${took}</span></div>`;
   document.getElementById('cName').textContent = ''; document.getElementById('cMeta').textContent = '모든 문제를 맞혔어요 · 걸린 시간 ' + took;
-  beep(990, 0.25, 3);
+  SFX.fanfare();
 }
 function cStopWait() { clearInterval(cWaitIv); document.getElementById('cWait').style.display = 'none'; }
 function cAnswer(ok) {
   if (cEnded || !cCur || document.getElementById('cOk').disabled) return;
   if (ok) {
-    addScore('celeb', gameTeams()[curTeam.celeb], 1); beep(1046, 0.12, 2);
+    addScore('celeb', gameTeams()[curTeam.celeb], 1); SFX.ding();
     const el = document.getElementById('cName'); el.style.color = 'var(--ok)'; el.textContent = '⭕ ' + cCur.n;
     cLock(true); setTimeout(() => { cLock(false); cNext(); }, 900);
   } else {
-    cPassed.push(cCur); beep(300, 0.2); cUpdateLeft();
+    cPassed.push(cCur); SFX.wrong(); cUpdateLeft();
     let s = parseInt(document.getElementById('cPassSec').value) || 0;
     if (s <= 0) { cNext(); return; }
     cLock(true); const w = document.getElementById('cWait'); w.style.display = 'flex';
     const draw = () => { w.innerHTML = `⏭ 패스!<b>${s}</b>초 후 다음 문제`; }; draw();
-    cWaitIv = setInterval(() => { s--; if (s <= 0) { cStopWait(); cLock(false); beep(880, 0.15); cNext(); } else { draw(); if (s <= 3) beep(700, 0.06); } }, 1000);
+    cWaitIv = setInterval(() => { s--; if (s <= 0) { cStopWait(); cLock(false); SFX.pop(); cNext(); } else { draw(); if (s <= 3) SFX.tick(); } }, 1000);
   }
 }
 function cTimerToggle() { const starting = !cT.run; if (starting) cPlayed = true; cT.toggle(); if (starting && !cCur && !cEnded) cNext(); }
@@ -1055,9 +1078,9 @@ function oxShowIntro() { clearInterval(oxIv); document.getElementById('oxGame').
 function oxGo(d) { const n = Math.max(0, Math.min(OX.length - 1, oxIdx + d)); if (n === oxIdx) return; oxIdx = n; LS.set('oxIdx', oxIdx); oxRender(); oxCount(); }
 function oxCount() {
   clearInterval(oxIv); let s = parseInt(document.getElementById('oxSec').value) || 10; const el = document.getElementById('oxTimer'); el.textContent = s;
-  oxIv = setInterval(() => { s--; el.textContent = s; el.classList.toggle('warn', s <= 3 && s > 0); if (s > 0 && s <= 3) beep(700, 0.08); if (s <= 0) { clearInterval(oxIv); el.textContent = '그만!'; el.classList.remove('warn'); beep(440, 0.5, 2); } }, 1000);
+  oxIv = setInterval(() => { s--; el.textContent = s; el.classList.toggle('warn', s <= 3 && s > 0); if (s > 0 && s <= 3) SFX.tick(); if (s <= 0) { clearInterval(oxIv); el.textContent = '그만!'; el.classList.remove('warn'); SFX.buzzer(); } }, 1000);
 }
-function oxReveal() { const q = OX[oxIdx]; document.getElementById(q[1] === 'O' ? 'oxO' : 'oxX').classList.add('right'); document.getElementById('oxExp').textContent = q[2]; beep(990, 0.2, 2); }
+function oxReveal() { const q = OX[oxIdx]; document.getElementById(q[1] === 'O' ? 'oxO' : 'oxX').classList.add('right'); document.getElementById('oxExp').textContent = q[2]; SFX.fanfare(); }
 function oxAlive(d) { if (oxAliveN == null) oxAliveN = 0; oxAliveN = Math.max(0, oxAliveN + d); LS.set('oxAlive', oxAliveN); oxRender2(); }
 function oxAliveSet() { const v = prompt('현재 참가 인원(생존자)을 입력하세요', oxAliveN == null ? '' : oxAliveN); if (v === null) return; oxAliveN = Math.max(0, parseInt(v) || 0); LS.set('oxAlive', oxAliveN); oxRender2(); }
 function oxRender2() { document.getElementById('oxAlive').textContent = oxAliveN == null ? '-' : oxAliveN; }
