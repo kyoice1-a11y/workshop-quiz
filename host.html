@@ -202,9 +202,10 @@
                     🟢 QR 참석 확인: 0명
                 </span>
             </div>
-            <p class="text-xs sm:text-sm text-slate-300 md:text-right">
-                개인 QR로 참석 확인하면 각자 스마트폰에 <b>십자말풀이(객관식·주관식)가 개별로 열려</b> 선택·제출하고 합산 점수가 자동 집계됩니다.
-            </p>
+            <div class="flex items-center gap-3 justify-end">
+                <div id="qtimer" class="text-5xl font-black text-amber-300 tabular-nums tracking-wider">5:00</div>
+                <button id="qstart-btn" type="button" onclick="startQuizTimer()" class="gold-btn px-5 py-3 rounded-xl text-lg font-black">▶ 풀이 시작 (5분)</button>
+            </div>
         </div>
 
         <!-- 사회자 콘솔: QR 참석 & 누적 합산 점수판 -->
@@ -234,7 +235,12 @@
         </div>
 
         <!-- 좌우 레이아웃: 퍼즐판(좌) + 문제/객관식 통계(우) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div id="puzzle-area" class="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div id="puzzle-wait" class="absolute inset-0 z-30 rounded-2xl bg-slate-950/95 border-2 border-amber-400/40 flex flex-col items-center justify-start pt-24 gap-4 text-center" style="min-height:420px">
+                <div class="text-7xl">⏳</div>
+                <div class="text-4xl font-black text-amber-300">참가자 입장 중</div>
+                <div class="text-xl font-bold text-slate-200">QR로 접속해서 번호를 고르고 기다려 주세요<br>사회자가 <b class="text-amber-300">풀이 시작</b>을 누르면 문제가 열립니다</div>
+            </div>
             <!-- 좌측: 9x9 십자말풀이 퍼즐판 -->
             <div class="lg:col-span-6 studio-panel rounded-2xl p-4 sm:p-5">
                 <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -831,6 +837,8 @@
                 revealedClueWordIds: new Set(),
                 mcSubmissions: {},       // { wordId: { slotNum: choiceIdx } }
                 individualQuizOpen: true,
+                started: false,
+                endAt: 0,
                 submittedSlots: {},      // { slotNum: true }
                 answeredCountBySlot: {}, // { slotNum: count }
                 teamScores: Array(CHALLENGER_COUNT).fill(0),
@@ -1172,6 +1180,7 @@
                 broadcastRoomState();
                 openVictoryModal();
             } else {
+                state.started = true; state.endAt = 0;
                 showFeedback('🟢 개별 풀이를 다시 열었습니다.', 'info');
                 renderAll();
                 broadcastRoomState();
@@ -1525,6 +1534,7 @@
                 const st = snap.state;
                 st.solvedWordIds = new Set(st.solvedWordIds || []);
                 st.revealedClueWordIds = new Set(st.revealedClueWordIds || []);
+                if (st.started === undefined) { st.started = true; st.endAt = 0; }
                 Object.assign(state, st);
                 if (snap.roomData) Object.assign(roomData, snap.roomData, { roomId: ROOM_ID });
             } catch (e) {}
@@ -1837,6 +1847,8 @@
                 puzzleSet: PUZZLE_SET,
                 sessionId: state ? state.sessionId : '',
                 individualQuizOpen: state.individualQuizOpen,
+                started: !!state.started,
+                endAt: state.endAt || 0,
                 attendedSlots: roomData.attendedSlots,
                 slotNames: roomData.slotNames,
                 slotOwners: roomData.slotOwners
@@ -1921,6 +1933,7 @@
                 if (msg.deviceId && !currentOwner) {
                     roomData.slotOwners[slot] = msg.deviceId;
                 }
+                if (!state.started) return;
                 handleParticipantProgress(slot, msg.answers, msg.type === 'FINAL_SUBMIT', msg.name);
                 broadcastRoomState();
             }
@@ -2716,6 +2729,37 @@ function submitAll(){
             }
         }
 
+
+        // --- 풀이 시작 & 5분 타이머 ---
+        const QUIZ_SEC = 300;
+        function playSfxFile(name, vol) { try { const a = new Audio('sfx/' + name + '.mp3'); a.volume = vol || 1; a.play().catch(() => {}); } catch (e) {} }
+        function startQuizTimer() {
+            if (!state || state.started) return;
+            state.started = true; state.endAt = Date.now() + QUIZ_SEC * 1000; state.individualQuizOpen = true;
+            playSfxFile('level-up-success-fanfare', 0.8);
+            showFeedback('▶ 풀이를 시작했습니다! 제한시간 5분', 'success');
+            renderAll(); broadcastRoomState(); tickQuizTimer();
+        }
+        let lastTickSec = -1;
+        function tickQuizTimer() {
+            if (!state) return;
+            const el = document.getElementById('qtimer'), btn = document.getElementById('qstart-btn'), ov = document.getElementById('puzzle-wait');
+            if (ov) ov.style.display = state.started ? 'none' : 'flex';
+            if (btn) btn.style.display = state.started ? 'none' : '';
+            if (!el) return;
+            if (!state.started) { el.textContent = '5:00'; el.className = 'text-5xl font-black text-amber-300 tabular-nums tracking-wider'; return; }
+            if (!state.individualQuizOpen) { el.textContent = '마감'; el.className = 'text-5xl font-black text-rose-300'; return; }
+            if (!state.endAt) { el.textContent = '진행 중'; el.className = 'text-3xl font-black text-emerald-300'; return; }
+            const left = Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000));
+            el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+            el.className = 'text-5xl font-black tabular-nums tracking-wider ' + (left <= 30 ? 'text-rose-400 animate-pulse' : 'text-amber-300');
+            if (left <= 0) {
+                playSfxFile('game-show-buzzer-short', 0.45);
+                toggleIndividualQuizLock();
+            }
+        }
+        setInterval(tickQuizTimer, 250);
+
         // --- 초기화 ---
         window.onload = function () {
             state = createInitialState();
@@ -2736,6 +2780,7 @@ function submitAll(){
             }
 
             renderAll();
+            tickQuizTimer();
             initRealtimeSync();
 
             // URL에 ?mobile=1 파라미터가 있으면 바로 모바일 참석 화면으로 전환
