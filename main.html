@@ -97,6 +97,9 @@ label{font-size:13px;color:var(--sub);font-weight:700}
 .photo .ph{font-size:110px;font-weight:900;text-align:center;line-height:1.2}
 .photo.passed{border-color:var(--bad);border-width:4px}
 .cphotowrap{position:relative}
+.timeover{position:absolute;inset:0;border-radius:18px;background:#000;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:900;font-size:clamp(48px,7vw,120px);animation:toIn .35s ease-out}
+.timeover span{font-size:clamp(70px,10vw,170px);line-height:1}
+@keyframes toIn{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
 .waitover{position:absolute;inset:0;border-radius:18px;background:rgba(8,12,24,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--bad);font-weight:900;font-size:40px}
 .waitover b{font-size:140px;line-height:1}
 .cname{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:52px;font-weight:900;color:var(--ok);background:rgba(8,12,24,.85);padding:6px 28px;border-radius:16px;white-space:nowrap}
@@ -610,13 +613,16 @@ function renderAllScores() { renderScores('body', 'bScores', 'bTeamPick'); rende
 /* 공통 타이머 */
 function makeTimer(elId, btnId, secInputId, onEnd) {
   const T = { left: 0, run: false, iv: null };
-  T.reset = () => { clearInterval(T.iv); T.run = false; T.left = parseInt(document.getElementById(secInputId).value) || 60; T.draw(); };
+  const wrap = () => { const s = document.getElementById(elId).closest('section'); return s ? s.querySelector('.cphotowrap') : null; };
+  T.hideOver = () => { const w = wrap(); const o = w && w.querySelector('.timeover'); if (o) o.remove(); };
+  T.showOver = () => { const w = wrap(); if (!w || w.querySelector('.timeover')) return; const o = document.createElement('div'); o.className = 'timeover'; o.innerHTML = '<span>⏰</span>시간 종료!'; w.appendChild(o); };
+  T.reset = () => { T.hideOver(); clearInterval(T.iv); T.run = false; T.left = parseInt(document.getElementById(secInputId).value) || 60; T.draw(); };
   T.draw = () => { const el = document.getElementById(elId); el.textContent = fmt(T.left); el.classList.toggle('warn', T.left <= 10 && T.left > 0 && T.run); document.getElementById(btnId).textContent = T.run ? '⏸ 일시정지' : '▶ 시작'; };
   T.toggle = () => {
     if (T.run) { clearInterval(T.iv); T.run = false; T.draw(); return; }
     if (T.left <= 0) T.reset();
-    T.run = true; T.draw();
-    T.iv = setInterval(() => { T.left--; if (T.left <= 5 && T.left > 0) SFX.tick(); T.draw(); if (T.left <= 0) { clearInterval(T.iv); T.run = false; T.draw(); SFX.timeup(); onEnd && onEnd(); } }, 1000);
+    T.hideOver(); T.run = true; T.draw();
+    T.iv = setInterval(() => { T.left--; if (T.left <= 5 && T.left > 0) SFX.tick(); T.draw(); if (T.left <= 0) { clearInterval(T.iv); T.run = false; T.draw(); SFX.timeup(); T.showOver(); onEnd && onEnd(); } }, 1000);
   };
   document.getElementById(secInputId).addEventListener('change', T.reset);
   T.reset(); return T;
