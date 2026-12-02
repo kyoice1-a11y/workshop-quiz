@@ -401,6 +401,7 @@ const SFX = {
   tada(){ SFX.roll(1.0); [523,659,784,1046].forEach(f=>sfxTone(f,1.05,0.9,'triangle',0.18)); sfxNoise(1.05,1.0,0.25,5000); },
   clap(t0=0,sec=1.6){ for(let t=0;t<sec;t+=0.03+Math.random()*0.04) sfxNoise(t0+t,0.04,0.12*(1-t/sec*0.6)*(0.6+Math.random()*0.6),1200); },
   popper(t0=0){ sfxNoise(t0,0.12,0.45,800); sfxTone(1800,t0,0.15,'sine',0.08,300); },
+  hit(){ sfxTone(110,0,0.35,'sine',0.7,45); sfxNoise(0,0.06,0.5,1500); sfxNoise(0.02,0.6,0.18,5000); },
   timeup(){ sfxFile('game-show-buzzer',0.45); },
   celebrate(){ sfxFile('success-fanfare',1); },
   celebrate2(){ SFX.popper(0); [1568,1976,2349,2637,3136].forEach((f,i)=>{ sfxTone(f,0.12+i*0.06,0.5,'sine',0.14); }); [523,659,784].forEach(f=>sfxTone(f,0.12,1.2,'triangle',0.14)); SFX.popper(0.45); },
@@ -1090,7 +1091,17 @@ function oxCount() {
   clearInterval(oxIv); let s = parseInt(document.getElementById('oxSec').value) || 10; const el = document.getElementById('oxTimer'); el.textContent = s;
   oxIv = setInterval(() => { s--; el.textContent = s; el.classList.toggle('warn', s <= 3 && s > 0); if (s > 0 && s <= 3) SFX.tick(); if (s <= 0) { clearInterval(oxIv); el.textContent = '그만!'; el.classList.remove('warn'); SFX.timeup(); } }, 1000);
 }
-function oxReveal() { const q = OX[oxIdx]; document.getElementById(q[1] === 'O' ? 'oxO' : 'oxX').classList.add('right'); document.getElementById('oxExp').textContent = q[2]; SFX.fanfare(); }
+let oxRolling = false;
+function oxReveal() {
+  if (oxRolling || document.querySelector('.oxans .right')) return;
+  const idx = oxIdx; oxRolling = true;
+  let roll = null; if (!SFX_MUTE) { try { roll = new Audio('sfx/snare-drumroll.mp3'); roll.volume = 0.8; roll.play().catch(() => {}); } catch (e) {} }
+  setTimeout(() => {
+    oxRolling = false; if (roll) roll.pause();
+    if (idx !== oxIdx) return;
+    const q = OX[oxIdx]; document.getElementById(q[1] === 'O' ? 'oxO' : 'oxX').classList.add('right'); document.getElementById('oxExp').textContent = q[2]; SFX.hit();
+  }, SFX_MUTE ? 0 : 1600);
+}
 function oxAlive(d) { if (oxAliveN == null) oxAliveN = 0; oxAliveN = Math.max(0, oxAliveN + d); LS.set('oxAlive', oxAliveN); oxRender2(); }
 function oxAliveSet() { const v = prompt('현재 참가 인원(생존자)을 입력하세요', oxAliveN == null ? '' : oxAliveN); if (v === null) return; oxAliveN = Math.max(0, parseInt(v) || 0); LS.set('oxAlive', oxAliveN); oxRender2(); }
 function oxRender2() { document.getElementById('oxAlive').textContent = oxAliveN == null ? '-' : oxAliveN; }
