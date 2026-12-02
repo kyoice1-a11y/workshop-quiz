@@ -1048,7 +1048,16 @@ oxRender();
 
 /* 초기 */
 renderAllScores();
-function openTab(t) { const btn = document.querySelector(`nav button[data-tab="${t}"]`); if (btn) btn.click(); }
+// MC 미리보기 모드: 주소에 ?mc 가 있으면 게임 3·4(개인전)는 숨김
+const MC_MODE = new URLSearchParams(location.search).has('mc');
+const MC_HIDDEN = ['ox', 'quiz'];
+if (MC_MODE) {
+  MC_HIDDEN.forEach(t => { const b = document.querySelector(`nav button[data-tab="${t}"]`); if (b) b.style.display = 'none'; });
+  document.querySelectorAll('.agenda button').forEach(b => { const m = (b.getAttribute('onclick') || '').match(/openTab\('(\w+)'\)/); if (m && MC_HIDDEN.includes(m[1])) { b.disabled = true; b.style.opacity = '.35'; b.style.cursor = 'not-allowed'; b.title = '비공개'; } });
+  const f = document.getElementById('quizFrame'); if (f) f.remove();
+}
+function openTab(t) {
+  if (MC_MODE && MC_HIDDEN.includes(t)) return; const btn = document.querySelector(`nav button[data-tab="${t}"]`); if (btn) btn.click(); }
 function goHome() { document.querySelectorAll('nav button').forEach(x => x.classList.remove('on')); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 'tab-home')); }
 // 처음 열면 메인 화면. 주소 끝에 #team #game1 #game2 #game3 #game4 #spare 가 있으면 그 게임으로 바로 이동
 (() => {
