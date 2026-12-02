@@ -295,7 +295,7 @@ nav button.spare{border-style:dashed}
   <div id="cIntro" class="intro">
     <div class="sub">게임 2</div>
     <div class="title">🌟 셀럽 맞추기</div>
-    <div class="sub" style="font-size:16px">사진 속 셀럽이 누구인지 맞혀요! 모르면 패스 (패스하면 10초 기다려야 해요)</div>
+    <div class="sub" style="font-size:16px">사진 속 셀럽이 누구인지 맞혀요! 모르면 패스 (패스하면 5초 기다려야 해요)</div>
     <div class="row" style="justify-content:center;margin-top:18px"><button class="btn gold big" onclick="cDrawSet()">🎲 번호 뽑기</button><button class="btn bad" onclick="cResetAll()">↺ 리셋</button></div>
     <div class="topics" id="cSets" style="grid-template-columns:repeat(4,1fr)"></div>
     <div class="row" style="justify-content:center;margin-top:26px"><button class="btn ok big" id="cStartGame" disabled onclick="if(cSelected) cChooseSet(cSelected)" style="font-size:28px;padding:16px 48px">▶ 시작</button></div>
@@ -318,7 +318,7 @@ nav button.spare{border-style:dashed}
       </div>
       <div class="csettings">
         <label>제한 시간(초) <input id="cSec" type="number" value="180" min="30" step="30" style="width:70px"></label>
-        <label>패스 대기(초) <input id="cPassSec" type="number" value="10" min="0" style="width:70px"></label>
+        <label>패스 대기(초) <input id="cPassSec" type="number" value="5" min="0" style="width:70px"></label>
         <button class="btn gold" onclick="cShowIntro()">🔄 번호 다시 고르기</button>
       </div>
       <span class="chip" id="cMeta" style="display:none"></span>
