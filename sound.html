@@ -1,0 +1,48 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>효과음 미리듣기</title>
+<style>body{margin:0;background:#0b1324;color:#eef2fa;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;padding:30px}h1{color:#f5c542}h2{margin-top:28px;color:#7dd3fc}
+.g{display:flex;flex-wrap:wrap;gap:12px}button{background:#13203a;color:#eef2fa;border:2px solid #2a3b5c;border-radius:14px;padding:16px 22px;font-size:20px;font-weight:800;cursor:pointer}button:hover{border-color:#f5c542}small{display:block;font-size:13px;color:#93a3bf;margin-top:4px}</style></head><body>
+<h1>🔊 효과음 미리듣기</h1>
+<h2>주제 뽑힐 때 후보</h2><div class="g">
+<button onclick="P.fanfare()">① 빵빠레<small>지금 쓰는 것</small></button>
+<button onclick="P.tada()">② 두구두구 짠!<small>드럼롤 + 심벌</small></button>
+<button onclick="P.sparkle()">③ 띠리링~<small>반짝 올라가는 소리</small></button>
+<button onclick="P.dodung()">④ 두둥!<small>묵직한 북</small></button>
+<button onclick="P.bell()">⑤ 딩~동~<small>종소리</small></button>
+<button onclick="P.coin()">⑥ 띠링!<small>게임 코인</small></button>
+</div>
+<h2>지금 쓰는 소리</h2><div class="g">
+<button onclick="SFX.ding()">정답 딩동댕</button><button onclick="SFX.skip()">패스 슉</button><button onclick="SFX.buzzer()">타이머 끝</button>
+<button onclick="SFX.tick()">카운트 똑딱</button><button onclick="SFX.spin()">주제 돌아갈 때</button><button onclick="SFX.pop()">조 편성 한 명</button><button onclick="SFX.start()">시작</button></div>
+<script>
+let audioCtx = null;
+let SFX_MUTE = (()=>{try{return localStorage.getItem('ws_mute')==='1'}catch(e){return false}})();
+function sfxCtx(){ if(SFX_MUTE) return null; try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }catch(e){ return null; } }
+function sfxTone(f, t0, dur, type='sine', vol=0.25, f2){ const c=sfxCtx(); if(!c) return; const o=c.createOscillator(), g=c.createGain(); o.type=type; const t=c.currentTime+t0;
+  o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.02); }
+function sfxNoise(t0, dur, vol=0.2, hp=1000){ const c=sfxCtx(); if(!c) return; const n=Math.floor(c.sampleRate*dur), buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n); const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); f.type='highpass'; f.frequency.value=hp; g.gain.value=vol;
+  s.buffer=buf; s.connect(f); f.connect(g); g.connect(c.destination); s.start(c.currentTime+t0); }
+const SFX = {
+  ding(){ [[523,0],[659,0.13],[784,0.26]].forEach(([f,t])=>{ sfxTone(f,t,t===0.26?0.6:0.3,'triangle',0.3); sfxTone(f*2,t,0.2,'sine',0.06); }); },
+  wrong(){ sfxTone(220,0,0.45,'square',0.12,180); sfxTone(233,0,0.45,'square',0.1,190); },
+  skip(){ sfxTone(700,0,0.22,'sine',0.25,1400); sfxNoise(0,0.22,0.12,3000); },
+  spin(){ sfxTone(330,0,0.07,'triangle',0.22); sfxNoise(0,0.02,0.06,400); },
+  buzzer(){ sfxTone(150,0,1.1,'sawtooth',0.18); sfxTone(155,0,1.1,'square',0.08); },
+  tick(hi){ sfxNoise(0,0.04,0.35,hi?3000:1800); sfxTone(hi?1500:1100,0,0.05,'sine',0.12); },
+  pop(){ sfxTone(400,0,0.18,'triangle',0.5,1200); sfxTone(800,0,0.12,'sine',0.25,2000); sfxNoise(0,0.03,0.25,2500); },
+  start(){ sfxTone(880,0,0.12,'square',0.1); sfxTone(1320,0.14,0.3,'square',0.1); },
+  fanfare(){ [[523,0,.12],[523,.13,.12],[523,.26,.12],[659,.39,.35],[523,.78,.15],[659,.95,.15],[784,1.12,.9]].forEach(([f,t,d])=>{ sfxTone(f,t,d,'sawtooth',0.12); sfxTone(f*1.5,t,d,'square',0.04); }); sfxNoise(1.12,0.8,0.12,4000); },
+  roll(sec=1.2){ for(let t=0;t<sec;t+=0.045) sfxNoise(t,0.05,0.08+0.1*t/sec,600); }
+};
+
+const P={
+ fanfare(){SFX.fanfare();},
+ tada(){SFX.roll(1.0);[523,659,784,1046].forEach(f=>sfxTone(f,1.05,0.9,'triangle',0.18));sfxNoise(1.05,1.0,0.25,5000);},
+ sparkle(){[784,988,1175,1568,1976].forEach((f,i)=>{sfxTone(f,i*0.07,0.5,'sine',0.2);sfxTone(f*2,i*0.07,0.25,'sine',0.05);});},
+ dodung(){sfxTone(110,0,0.35,'sine',0.6,60);sfxNoise(0,0.08,0.2,200);sfxTone(98,0.38,0.7,'sine',0.7,50);sfxNoise(0.38,0.12,0.25,200);},
+ bell(){[[880,0],[659,0.45]].forEach(([f,t])=>{sfxTone(f,t,1.2,'sine',0.3);sfxTone(f*2.76,t,0.6,'sine',0.06);sfxTone(f*5.4,t,0.3,'sine',0.03);});},
+ coin(){sfxTone(988,0,0.08,'square',0.12);sfxTone(1319,0.08,0.4,'square',0.12);}
+};
+</script></body></html>
