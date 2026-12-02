@@ -407,7 +407,8 @@ document.getElementById('nav').addEventListener('click', e => {
 /* ---------- 조 편성 ---------- */
 let teamResult = LS.get('teams', null); // [{name, members:[], leader}]
 const namesEl = document.getElementById('names');
-const DEFAULT_NAMES = `김한얼
+const DEFAULT_NAMES = `이호균
+김한얼
 김창덕
 김시현
 김용
@@ -421,13 +422,14 @@ const DEFAULT_NAMES = `김한얼
 이승교
 이종혁
 이지상
+임동현
 정서현
 조성환
 차남회
 최재기
 한혜빈`;
-namesEl.value = LS.get('namesText_v5', null) ?? DEFAULT_NAMES;
-function loadDefaultNames() { if (namesEl.value.trim() && !confirm('지금 명단을 기본 명단으로 바꿀까요?')) return; namesEl.value = DEFAULT_NAMES; LS.set('namesText_v5', namesEl.value); updateNameCount(); }
+namesEl.value = LS.get('namesText_v6', null) ?? DEFAULT_NAMES;
+function loadDefaultNames() { if (namesEl.value.trim() && !confirm('지금 명단을 기본 명단으로 바꿀까요?')) return; namesEl.value = DEFAULT_NAMES; LS.set('namesText_v6', namesEl.value); updateNameCount(); }
 document.getElementById('apart').value = LS.get('apartText', '');
 // 반환: [{name, part}]  ('#'으로 시작하는 줄은 파트 이름)
 function parseEntries() {
@@ -442,7 +444,7 @@ function parseEntries() {
 function parseNames() { return parseEntries().map(e => e.name); }
 function updateNameCount() { document.getElementById('nameCount').textContent = parseNames().length + '명'; }
 ['names', 'apart'].forEach(id => document.getElementById(id).addEventListener('input', () => {
-  LS.set('namesText_v5', namesEl.value); LS.set('apartText', document.getElementById('apart').value); updateNameCount();
+  LS.set('namesText_v6', namesEl.value); LS.set('apartText', document.getElementById('apart').value); updateNameCount();
 }));
 updateNameCount();
 function teamNameList(n) {
@@ -518,7 +520,7 @@ function pickLeaders() {
 function resetTeams(skipConfirm) {
   if (!skipConfirm && !confirm('조 편성 결과를 지우고 명단을 기본 명단으로 되돌릴까요?\n(다른 조로 떨어뜨릴 사람은 그대로 둬요)')) return;
   clearInterval(revealTimer); teamResult = null; LS.set('teams', null);
-  namesEl.value = DEFAULT_NAMES; LS.set('namesText_v5', namesEl.value);
+  namesEl.value = DEFAULT_NAMES; LS.set('namesText_v6', namesEl.value);
   document.getElementById('teamCount').value = 4;
   updateNameCount(); renderTeams(); renderAllScores();
 }
