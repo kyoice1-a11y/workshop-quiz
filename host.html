@@ -205,6 +205,7 @@
             <div class="flex items-center gap-3 justify-end">
                 <div id="qtimer" class="text-5xl font-black text-amber-300 tabular-nums tracking-wider">5:00</div>
                 <label id="qmin-box" class="text-sm font-black text-slate-300 flex items-center gap-1">제한시간 <input id="qmin" type="number" min="1" max="30" value="5" onchange="setQuizMin(this.value)" class="w-16 px-2 py-1.5 rounded-lg bg-slate-950 border border-amber-400/50 text-amber-300 text-lg font-black text-center">분</label>
+                <button id="qrank-btn" type="button" onclick="openVictoryModal()" style="display:none" class="gold-btn px-5 py-3 rounded-xl text-lg font-black">🏆 순위 발표</button>
                 <button id="qstart-btn" type="button" onclick="startQuizTimer()" class="gold-btn px-5 py-3 rounded-xl text-lg font-black">▶ 풀이 시작 (5분)</button>
             </div>
         </div>
@@ -1179,7 +1180,6 @@
                 showFeedback(`🔒 개별 풀이를 마감하고 ${PUZZLE_WORDS.length}개 전체 정답 및 최종 합산 점수를 공개했습니다!`, 'success');
                 renderAll();
                 broadcastRoomState();
-                openVictoryModal();
             } else {
                 state.started = true; state.endAt = 0;
                 showFeedback('🟢 개별 풀이를 다시 열었습니다.', 'info');
@@ -2768,6 +2768,7 @@ function submitAll(){
             if (ov) ov.style.display = state.started ? 'none' : 'flex';
             if (btn) { btn.style.display = state.started ? 'none' : ''; btn.textContent = '▶ 풀이 시작 (' + QUIZ_MIN + '분)'; }
             const mb = document.getElementById('qmin-box'), mi = document.getElementById('qmin'); if (mb) mb.style.display = state.started ? 'none' : ''; if (mi && document.activeElement !== mi) mi.value = QUIZ_MIN;
+            const rb = document.getElementById('qrank-btn'); if (rb) rb.style.display = (state.started && !state.individualQuizOpen) ? '' : 'none';
             if (!el) return;
             if (quizStarting) return;
             if (!state.started) { el.textContent = QUIZ_MIN + ':00'; el.className = 'text-5xl font-black text-amber-300 tabular-nums tracking-wider'; return; }
