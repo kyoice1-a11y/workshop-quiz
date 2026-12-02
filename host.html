@@ -2761,7 +2761,17 @@ function submitAll(){
                 renderAll(); broadcastRoomState(); tickQuizTimer();
             }, 3000);
         }
-        let lastTickSec = -1;
+        let lastTickSec = -1, tickCtx = null;
+        function playCountTick() {
+            try {
+                tickCtx = tickCtx || new (window.AudioContext || window.webkitAudioContext)(); const c = tickCtx; if (c.state === 'suspended') c.resume();
+                [[520, 'triangle', 0.3, 0.12], [260, 'sine', 0.15, 0.1]].forEach(([f, type, v, d]) => {
+                    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; const t = c.currentTime;
+                    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+                    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+                });
+            } catch (e) {}
+        }
         function tickQuizTimer() {
             if (!state) return;
             const el = document.getElementById('qtimer'), btn = document.getElementById('qstart-btn'), ov = document.getElementById('puzzle-wait');
@@ -2777,6 +2787,7 @@ function submitAll(){
             const left = Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000));
             el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
             el.className = 'text-5xl font-black tabular-nums tracking-wider ' + (left <= 30 ? 'text-rose-400 animate-pulse' : 'text-amber-300');
+            if (left > 0 && left <= 5 && left !== lastTickSec) { lastTickSec = left; playCountTick(); }
             if (left <= 0) {
                 playSfxFile('game-show-buzzer-short', 0.45);
                 toggleIndividualQuizLock();
