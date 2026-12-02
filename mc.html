@@ -1020,13 +1020,15 @@ function goHome() { document.querySelectorAll('nav button').forEach(x => x.class
 })();
 </script>
 <script>
-const SCHED=[['15:00','🏨','입실'],['15:20','🎤','센터장님 인사말씀'],['15:30','🎮','레크레이션'],['17:00','📸','사진촬영'],['17:10','🔥','저녁 준비'],['18:00','🍖','바비큐'],['20:00','🌙','자유 시간']];
+const SCHED=[['15:00','🚩','워크샵 시작'],['15:20','🎤','센터장님 인사말씀'],['15:30','🎮','레크레이션'],['17:00','📸','사진촬영'],['17:10','🔥','저녁 준비'],['18:00','🍖','바비큐'],['20:00','🌙','자유 시간']];
 const SCHED_DAY='2026-12-04';
 function schedNow(){const q=new URLSearchParams(location.search).get('now');const d=new Date();if(q&&/^\d{1,2}:\d{2}$/.test(q)){const[h,m]=q.split(':').map(Number);return{on:true,min:h*60+m};}
  const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return{on:ds===SCHED_DAY,min:d.getHours()*60+d.getMinutes()+d.getSeconds()/60};}
 const toMin=s=>{const[h,m]=s.split(':').map(Number);return h*60+m;};
+let schedCur=-1;try{schedCur=+(localStorage.getItem('ws_schedCur')??-1);}catch(e){}
+function schedPick(i){schedCur=(schedCur===i?-1:i);try{localStorage.setItem('ws_schedCur',schedCur);}catch(e){}renderSched();}
 function renderSched(){const tl=document.getElementById('tl');if(!tl)return;
- tl.innerHTML=SCHED.map((e,i)=>`<div class="ev"><span class="ic">${e[1]}</span><b>${e[2]}</b><span class="t">${i===SCHED.length-1?'저녁 이후':e[0]}</span></div>`).join('');}
+ tl.innerHTML=SCHED.map((e,i)=>`<div class="ev ${i===schedCur?'now':''}" onclick="schedPick(${i})" style="cursor:pointer"><span class="ic">${e[1]}</span><b>${e[2]}</b><span class="t">${i===SCHED.length-1?'저녁 이후':e[0]}</span><br><span class="nowtag">지금</span></div>`).join('');}
 renderSched();
 </script>
 </body>
