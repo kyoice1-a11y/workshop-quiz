@@ -2738,7 +2738,7 @@ function submitAll(){
         function playRaceStart() {
             try {
                 const c = new (window.AudioContext || window.webkitAudioContext)();
-                [[440, 0, 0.18], [440, 0.6, 0.18], [440, 1.2, 0.18], [880, 1.8, 0.7]].forEach(([f, t0, d]) => {
+                [[440, 0, 0.25], [440, 1, 0.25], [440, 2, 0.25], [880, 3, 0.8]].forEach(([f, t0, d]) => {
                     const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f;
                     const t = c.currentTime + t0; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
                     g.gain.setValueAtTime(0.12, t + d - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
@@ -2753,13 +2753,13 @@ function submitAll(){
             playRaceStart();
             const el = document.getElementById('qtimer'), btn = document.getElementById('qstart-btn');
             if (btn) btn.disabled = true;
-            ['3', '2', '1'].forEach((n, i) => setTimeout(() => { if (el) { el.textContent = n; el.className = 'text-6xl font-black text-rose-400 tabular-nums'; } }, i * 600));
+            ['3', '2', '1'].forEach((n, i) => setTimeout(() => { if (el) { el.textContent = n; el.className = 'text-6xl font-black text-rose-400 tabular-nums'; } }, i * 1000));
             setTimeout(() => {
                 quizStarting = false; if (btn) btn.disabled = false;
                 state.started = true; state.endAt = Date.now() + QUIZ_MIN * 60 * 1000; state.individualQuizOpen = true;
                 showFeedback('▶ 풀이를 시작했습니다! 제한시간 ' + QUIZ_MIN + '분', 'success');
                 renderAll(); broadcastRoomState(); tickQuizTimer();
-            }, 1800);
+            }, 3000);
         }
         let lastTickSec = -1;
         function tickQuizTimer() {
