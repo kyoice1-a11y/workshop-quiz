@@ -364,12 +364,13 @@ const SFX = {
   wrong(){ sfxTone(220,0,0.45,'square',0.12,180); sfxTone(233,0,0.45,'square',0.1,190); },
   buzzer(){ sfxTone(150,0,1.1,'sawtooth',0.18); sfxTone(155,0,1.1,'square',0.08); },
   tick(hi){ sfxNoise(0,0.04,0.35,hi?3000:1800); sfxTone(hi?1500:1100,0,0.05,'sine',0.12); },
-  pop(){ sfxTone(500,0,0.12,'sine',0.25,1100); },
+  pop(){ sfxTone(400,0,0.18,'triangle',0.5,1200); sfxTone(800,0,0.12,'sine',0.25,2000); sfxNoise(0,0.03,0.25,2500); },
   start(){ sfxTone(880,0,0.12,'square',0.1); sfxTone(1320,0.14,0.3,'square',0.1); },
   fanfare(){ [[523,0,.12],[523,.13,.12],[523,.26,.12],[659,.39,.35],[523,.78,.15],[659,.95,.15],[784,1.12,.9]].forEach(([f,t,d])=>{ sfxTone(f,t,d,'sawtooth',0.12); sfxTone(f*1.5,t,d,'square',0.04); }); sfxNoise(1.12,0.8,0.12,4000); },
   roll(sec=1.2){ for(let t=0;t<sec;t+=0.045) sfxNoise(t,0.05,0.08+0.1*t/sec,600); }
 };
 function toggleMute(){ SFX_MUTE=!SFX_MUTE; try{localStorage.setItem('ws_mute',SFX_MUTE?'1':'0')}catch(e){} const b=document.getElementById('muteBtn'); if(b) b.textContent=SFX_MUTE?'🔇':'🔊'; if(!SFX_MUTE) SFX.pop(); }
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{sfxCtx();},{capture:true}));
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('muteBtn'); if(b) b.textContent=SFX_MUTE?'🔇':'🔊';});
 function beep(freq = 880, dur = 0.15, times = 1) {
   if (SFX_MUTE) return;
