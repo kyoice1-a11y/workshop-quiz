@@ -2733,10 +2733,21 @@ function submitAll(){
         // --- 풀이 시작 & 5분 타이머 ---
         const QUIZ_SEC = 300;
         function playSfxFile(name, vol) { try { const a = new Audio('sfx/' + name + '.mp3'); a.volume = vol || 1; a.play().catch(() => {}); } catch (e) {} }
+        function playRaceStart() {
+            try {
+                const c = new (window.AudioContext || window.webkitAudioContext)();
+                [[440, 0, 0.18], [440, 0.6, 0.18], [440, 1.2, 0.18], [880, 1.8, 0.7]].forEach(([f, t0, d]) => {
+                    const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f;
+                    const t = c.currentTime + t0; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+                    g.gain.setValueAtTime(0.12, t + d - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+                    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+                });
+            } catch (e) {}
+        }
         function startQuizTimer() {
             if (!state || state.started) return;
             state.started = true; state.endAt = Date.now() + QUIZ_SEC * 1000; state.individualQuizOpen = true;
-            playSfxFile('level-up-success-fanfare', 0.8);
+            playRaceStart();
             showFeedback('▶ 풀이를 시작했습니다! 제한시간 5분', 'success');
             renderAll(); broadcastRoomState(); tickQuizTimer();
         }
