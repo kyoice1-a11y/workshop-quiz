@@ -1280,13 +1280,15 @@
                 let statusHtml = `<span class="text-[10px] text-slate-500 font-bold">빈 번호</span>`;
                 if (isSubmitted) {
                     statusHtml = `<span class="text-[10px] text-emerald-300 font-black">🔒 제출완료</span>`;
+                } else if (isAttended && !state.started) {
+                    statusHtml = `<span class="text-[10px] text-emerald-300 font-black">✅ 입장 완료</span>`;
                 } else if (isAttended) {
                     statusHtml = `<span class="text-[10px] text-amber-300 font-black">✏️ ${answeredCnt}/${PUZZLE_WORDS.length}문제 풀이</span>`;
                 }
 
                 card.innerHTML = `
                     <div class="text-[11px] font-bold text-slate-200 truncate" title="${label}">${label}</div>
-                    <div class="text-sm font-black ${isSubmitted ? 'text-amber-300' : 'text-slate-400'} my-0.5">${(isSubmitted || !state.individualQuizOpen) ? score + '점' : (isAttended ? '풀이 중' : '-')}</div>
+                    <div class="text-sm font-black ${isSubmitted ? 'text-amber-300' : 'text-slate-400'} my-0.5">${(isSubmitted || !state.individualQuizOpen) ? score + '점' : (isAttended ? (state.started ? '풀이 중' : '대기 중') : '-')}</div>
                     <div>${statusHtml}</div>
                 `;
                 board.appendChild(card);
