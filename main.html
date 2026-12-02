@@ -608,7 +608,7 @@ function makeTimer(elId, btnId, secInputId, onEnd) {
     if (T.run) { clearInterval(T.iv); T.run = false; T.draw(); return; }
     if (T.left <= 0) T.reset();
     T.run = true; T.draw();
-    T.iv = setInterval(() => { T.left--; if (T.left <= 5 && T.left > 0) SFX.tick(); T.draw(); if (T.left <= 0) { clearInterval(T.iv); T.run = false; T.draw(); SFX.buzzer(); onEnd && onEnd(); } }, 1000);
+    T.iv = setInterval(() => { T.left--; if (T.left <= 5 && T.left > 0) SFX.tick(); T.draw(); if (T.left <= 0) { clearInterval(T.iv); T.run = false; T.draw(); SFX.fanfare(); onEnd && onEnd(); } }, 1000);
   };
   document.getElementById(secInputId).addEventListener('change', T.reset);
   T.reset(); return T;
@@ -1081,7 +1081,7 @@ function oxShowIntro() { clearInterval(oxIv); document.getElementById('oxGame').
 function oxGo(d) { const n = Math.max(0, Math.min(OX.length - 1, oxIdx + d)); if (n === oxIdx) return; oxIdx = n; LS.set('oxIdx', oxIdx); oxRender(); oxCount(); }
 function oxCount() {
   clearInterval(oxIv); let s = parseInt(document.getElementById('oxSec').value) || 10; const el = document.getElementById('oxTimer'); el.textContent = s;
-  oxIv = setInterval(() => { s--; el.textContent = s; el.classList.toggle('warn', s <= 3 && s > 0); if (s > 0 && s <= 3) SFX.tick(); if (s <= 0) { clearInterval(oxIv); el.textContent = '그만!'; el.classList.remove('warn'); SFX.buzzer(); } }, 1000);
+  oxIv = setInterval(() => { s--; el.textContent = s; el.classList.toggle('warn', s <= 3 && s > 0); if (s > 0 && s <= 3) SFX.tick(); if (s <= 0) { clearInterval(oxIv); el.textContent = '그만!'; el.classList.remove('warn'); SFX.fanfare(); } }, 1000);
 }
 function oxReveal() { const q = OX[oxIdx]; document.getElementById(q[1] === 'O' ? 'oxO' : 'oxX').classList.add('right'); document.getElementById('oxExp').textContent = q[2]; SFX.fanfare(); }
 function oxAlive(d) { if (oxAliveN == null) oxAliveN = 0; oxAliveN = Math.max(0, oxAliveN + d); LS.set('oxAlive', oxAliveN); oxRender2(); }
