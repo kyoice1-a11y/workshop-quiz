@@ -397,9 +397,10 @@ const SFX = {
   wrong(){ sfxTone(220,0,0.45,'square',0.12,180); sfxTone(233,0,0.45,'square',0.1,190); },
   skip(){ sfxTone(700,0,0.22,'sine',0.25,1400); sfxNoise(0,0.22,0.12,3000); },
   spin(){ sfxTone(330,0,0.07,'triangle',0.22); sfxNoise(0,0.02,0.06,400); },
+  tada(){ SFX.roll(1.0); [523,659,784,1046].forEach(f=>sfxTone(f,1.05,0.9,'triangle',0.18)); sfxNoise(1.05,1.0,0.25,5000); },
   buzzer(){ sfxTone(150,0,1.1,'sawtooth',0.18); sfxTone(155,0,1.1,'square',0.08); },
   tick(){ sfxTone(520,0,0.12,'triangle',0.3); sfxTone(260,0,0.1,'sine',0.15); },
-  pop(){ sfxTone(400,0,0.18,'triangle',0.5,1200); sfxTone(800,0,0.12,'sine',0.25,2000); sfxNoise(0,0.03,0.25,2500); },
+  pop(){ sfxTone(400,0,0.18,'triangle',0.5,1200); },
   start(){ sfxTone(880,0,0.12,'square',0.1); sfxTone(1320,0.14,0.3,'square',0.1); },
   fanfare(){ [[523,0,.12],[523,.13,.12],[523,.26,.12],[659,.39,.35],[523,.78,.15],[659,.95,.15],[784,1.12,.9]].forEach(([f,t,d])=>{ sfxTone(f,t,d,'sawtooth',0.12); sfxTone(f*1.5,t,d,'square',0.04); }); sfxNoise(1.12,0.8,0.12,4000); },
   roll(sec=1.2){ for(let t=0;t<sec;t+=0.045) sfxNoise(t,0.05,0.08+0.1*t/sec,600); }
@@ -550,13 +551,13 @@ function revealTeams() {
   let k = 0;
   revealTimer = setInterval(() => {
     const [i, r] = order[k]; cells[i].appendChild(memberEl(teamResult[i], teamResult[i].members[r], true)); SFX.pop(); k++;
-    if (k >= order.length) { clearInterval(revealTimer); SFX.fanfare(); }
+    if (k >= order.length) { clearInterval(revealTimer); SFX.tada(); }
   }, 1200);
 }
 function pickLeaders() {
   if (!teamResult) return;
   teamResult.forEach(t => t.leader = t.members[Math.floor(Math.random() * t.members.length)]);
-  LS.set('teams', teamResult); renderTeams(); SFX.fanfare();
+  LS.set('teams', teamResult); renderTeams(); SFX.tada();
 }
 function resetTeams(skipConfirm) {
   if (!skipConfirm && !confirm('조 편성 결과를 지우고 명단을 기본 명단으로 되돌릴까요?\n(다른 조로 떨어뜨릴 사람은 그대로 둬요)')) return;
