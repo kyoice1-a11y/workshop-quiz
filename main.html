@@ -401,7 +401,7 @@ const SFX = {
   tada(){ SFX.roll(1.0); [523,659,784,1046].forEach(f=>sfxTone(f,1.05,0.9,'triangle',0.18)); sfxNoise(1.05,1.0,0.25,5000); },
   clap(t0=0,sec=1.6){ for(let t=0;t<sec;t+=0.03+Math.random()*0.04) sfxNoise(t0+t,0.04,0.12*(1-t/sec*0.6)*(0.6+Math.random()*0.6),1200); },
   popper(t0=0){ sfxNoise(t0,0.12,0.45,800); sfxTone(1800,t0,0.15,'sine',0.08,300); },
-  timeup(){ sfxFile('game-show-buzzer',1); },
+  timeup(){ sfxFile('game-show-buzzer',0.45); },
   celebrate(){ sfxFile('success-fanfare',1); },
   celebrate2(){ SFX.popper(0); [1568,1976,2349,2637,3136].forEach((f,i)=>{ sfxTone(f,0.12+i*0.06,0.5,'sine',0.14); }); [523,659,784].forEach(f=>sfxTone(f,0.12,1.2,'triangle',0.14)); SFX.popper(0.45); },
   buzzer(){ sfxTone(150,0,1.1,'sawtooth',0.18); sfxTone(155,0,1.1,'square',0.08); },
