@@ -155,7 +155,6 @@ nav button.spare{border-style:dashed}
     <button data-tab="quiz">🎮 게임 4</button>
     <button data-tab="speed" class="spare">🧩 여분 게임</button>
   </nav>
-  <div id="schedChip"></div>
 </header>
 <main>
 <!-- ============ 조 편성 ============ -->
@@ -1026,16 +1025,9 @@ const SCHED_DAY='2026-12-04';
 function schedNow(){const q=new URLSearchParams(location.search).get('now');const d=new Date();if(q&&/^\d{1,2}:\d{2}$/.test(q)){const[h,m]=q.split(':').map(Number);return{on:true,min:h*60+m};}
  const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return{on:ds===SCHED_DAY,min:d.getHours()*60+d.getMinutes()+d.getSeconds()/60};}
 const toMin=s=>{const[h,m]=s.split(':').map(Number);return h*60+m;};
-function renderSched(){const tl=document.getElementById('tl');if(!tl)return;const n=schedNow();let cur=-1;
- if(n.on)SCHED.forEach((e,i)=>{if(n.min>=toMin(e[0]))cur=i;});
- tl.innerHTML=SCHED.map((e,i)=>`<div class="ev ${n.on&&i<cur?'past':''} ${i===cur?'now':''}"><span class="ic">${e[1]}</span><b>${e[2]}</b><span class="t">${i===SCHED.length-1?'저녁 이후':e[0]}</span><br><span class="nowtag">지금</span></div>`).join('');
- const chip=document.getElementById('schedChip');if(!chip)return;
- const nx=SCHED.findIndex(e=>toMin(e[0])>n.min);
- if(!n.on||cur<0&&nx<0||nx<0||SCHED[nx][2]==='자유 시간'){chip.style.display='none';return;}
- const left=Math.ceil(toMin(SCHED[nx][0])-n.min);const h=Math.floor(left/60),m=left%60;
- chip.style.display='block';chip.classList.toggle('soon',left<=10);
- chip.textContent=`${SCHED[nx][1]} ${SCHED[nx][2]} ${SCHED[nx][0]}까지 ${h?h+'시간 ':''}${m}분`;}
-renderSched();setInterval(renderSched,20000);
+function renderSched(){const tl=document.getElementById('tl');if(!tl)return;
+ tl.innerHTML=SCHED.map((e,i)=>`<div class="ev"><span class="ic">${e[1]}</span><b>${e[2]}</b><span class="t">${i===SCHED.length-1?'저녁 이후':e[0]}</span></div>`).join('');}
+renderSched();
 </script>
 </body>
 </html>
