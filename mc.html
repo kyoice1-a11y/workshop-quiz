@@ -354,7 +354,10 @@ const LS = {
 };
 let audioCtx = null;
 let SFX_MUTE = (()=>{try{return localStorage.getItem('ws_mute')==='1'}catch(e){return false}})();
-function sfxCtx(){ if(SFX_MUTE) return null; try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }catch(e){ return null; } }
+let sfxKeep = null;
+function sfxCtx(){ if(SFX_MUTE) return null; try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume();
+  if(!sfxKeep){ /* 블루투스 스피커가 절전으로 짧은 소리를 삼키지 않도록 아주 작은 소리를 계속 흘림 */ const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.frequency.value=40; g.gain.value=0.0015; o.connect(g); g.connect(audioCtx.destination); o.start(); sfxKeep=o; }
+  return audioCtx; }catch(e){ return null; } }
 function sfxTone(f, t0, dur, type='sine', vol=0.25, f2){ const c=sfxCtx(); if(!c) return; const o=c.createOscillator(), g=c.createGain(); o.type=type; const t=c.currentTime+t0;
   o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
@@ -377,7 +380,7 @@ const SFX = {
   celebrate2(){ SFX.popper(0); [1568,1976,2349,2637,3136].forEach((f,i)=>{ sfxTone(f,0.12+i*0.06,0.5,'sine',0.14); }); [523,659,784].forEach(f=>sfxTone(f,0.12,1.2,'triangle',0.14)); SFX.popper(0.45); },
   buzzer(){ sfxTone(150,0,1.1,'sawtooth',0.18); sfxTone(155,0,1.1,'square',0.08); },
   tick(){ sfxTone(520,0,0.12,'triangle',0.3); sfxTone(260,0,0.1,'sine',0.15); },
-  pop(){ sfxTone(400,0,0.18,'triangle',0.5,1200); },
+  pop(){ sfxTone(450,0,0.22,'triangle',0.6,1300); },
   start(){ sfxTone(880,0,0.12,'square',0.1); sfxTone(1320,0.14,0.3,'square',0.1); },
   fanfare(){ [[523,0,.12],[523,.13,.12],[523,.26,.12],[659,.39,.35],[523,.78,.15],[659,.95,.15],[784,1.12,.9]].forEach(([f,t,d])=>{ sfxTone(f,t,d,'sawtooth',0.12); sfxTone(f*1.5,t,d,'square',0.04); }); sfxNoise(1.12,0.8,0.12,4000); },
   roll(sec=1.2){ for(let t=0;t<sec;t+=0.045) sfxNoise(t,0.05,0.08+0.1*t/sec,600); }
