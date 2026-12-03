@@ -1070,7 +1070,7 @@ function goHome() { document.querySelectorAll('nav button').forEach(x => x.class
 })();
 </script>
 <script>
-const SCHED=[['15:00','🚩','워크샵 시작'],['15:20','🎤','센터장님 인사말씀'],['15:30','🎮','레크레이션'],['17:00','📸','사진촬영'],['17:10','🔥','저녁 준비'],['18:00','🍖','바비큐'],['20:00','🌙','자유 시간']];
+const SCHED=[['15:00','🚩','워크샵 시작'],['15:20','🎤','센터장님 인사말씀'],['15:30','🎮','레크레이션'],['16:50','🏆','시상 · 팀장님 말씀'],['17:00','📸','사진촬영'],['17:10','🔥','저녁 준비'],['18:00','🍖','바비큐'],['20:00','🌙','자유 시간']];
 const SCHED_DAY='2026-12-04';
 function schedNow(){const q=new URLSearchParams(location.search).get('now');const d=new Date();if(q&&/^\d{1,2}:\d{2}$/.test(q)){const[h,m]=q.split(':').map(Number);return{on:true,min:h*60+m};}
  const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return{on:ds===SCHED_DAY,min:d.getHours()*60+d.getMinutes()+d.getSeconds()/60};}
